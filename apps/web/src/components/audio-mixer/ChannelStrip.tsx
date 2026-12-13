@@ -19,6 +19,7 @@ import { setSurroundPan } from "../../services/surround-audio";
 import { MixerLevelMeters } from "./MixerLevelMeters";
 import { OutputSelect, PeakHoldReadout, SendsSection, assignTrackOutput } from "./routing-ui";
 import { AudioRackSection } from "./AudioRackSection";
+import { useT } from "@openreel/i18n/react";
 
 interface ChannelStripProps {
   channel: ChannelStripState;
@@ -125,6 +126,7 @@ export const AutomationModeSelect: React.FC<{ trackId: string; trackName: string
   trackName,
   mode,
 }) => {
+  const t = useT();
   const armed = useAutomationRecording((state) => state.armed[trackId] === true);
   const writing = useAutomationRecording((state) => state.writing[trackId] === true);
   const recordingMode = mode === "write" || mode === "touch" || mode === "latch";
@@ -146,7 +148,7 @@ export const AutomationModeSelect: React.FC<{ trackId: string; trackName: string
         )}
       />
       <select
-        aria-label={`Automation mode ${trackName}`}
+        aria-label={t("Automation mode {trackName}", { trackName })}
         title={MODE_TITLES[mode]}
         data-testid={`automation-mode-${trackId}`}
         value={mode}
@@ -186,6 +188,7 @@ export const ChannelStrip = memo(
     buses = NO_BUSES,
     surround = false,
   }: ChannelStripProps) {
+    const t = useT();
     const handleVolumeChange = useCallback(
       (volume: number) => {
         onVolumeChange(channel.trackId, volume);
@@ -260,7 +263,7 @@ export const ChannelStrip = memo(
         {/* Pan control (Requirement 20.3); a 5.1 sequence pans in the surround room instead */}
         {surround ? (
           <SurroundPanner
-            label={`${channel.trackName} surround pan`}
+            label={t("{trackName} surround pan", { trackName: channel.trackName })}
             testId={`surround-track-${channel.trackId}`}
             pan={resolveSurroundPan(undefined, channel)}
             onChange={(next) => void setSurroundPan({ trackId: channel.trackId }, next)}
@@ -269,7 +272,7 @@ export const ChannelStrip = memo(
           />
         ) : (
           <PanKnob
-            label={`${channel.trackName} pan control`}
+            label={t("{trackName} pan control", { trackName: channel.trackName })}
             value={channel.pan}
             onChange={handlePanChange}
             onCommit={handlePanCommit}
@@ -280,7 +283,7 @@ export const ChannelStrip = memo(
 
         {/* Volume fader (Requirement 20.2) */}
         <Fader
-          label={`${channel.trackName} volume fader`}
+          label={t("{trackName} volume fader", { trackName: channel.trackName })}
           value={channel.volume}
           onChange={handleVolumeChange}
           onCommit={handleVolumeCommit}
@@ -293,7 +296,7 @@ export const ChannelStrip = memo(
 
         {/* Output assignment and sends (Audio Track Mixer routing) */}
         <div className="flex w-full flex-col gap-1">
-          <span className="text-[10px] font-semibold uppercase tracking-wide text-fg-muted">Output</span>
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-fg-muted">{t("Output")}</span>
           <OutputSelect
             value={channel.output}
             buses={buses}
@@ -315,7 +318,7 @@ export const ChannelStrip = memo(
         <div className="flex gap-1">
           {/* Mute button */}
           <Button
-            aria-label={`Mute ${channel.trackName}`}
+            aria-label={t("Mute {trackName}", { trackName: channel.trackName })}
             aria-pressed={channel.muted}
             onClick={handleMuteClick}
             type="button"
@@ -333,7 +336,7 @@ export const ChannelStrip = memo(
 
           {/* Solo button */}
           <Button
-            aria-label={`Solo ${channel.trackName}`}
+            aria-label={t("Solo {trackName}", { trackName: channel.trackName })}
             aria-pressed={channel.solo}
             onClick={handleSoloClick}
             type="button"
@@ -351,9 +354,9 @@ export const ChannelStrip = memo(
 
           {/* Solo Safe: keeps this track playing while other tracks are soloed */}
           <Button
-            aria-label={`Solo Safe ${channel.trackName}`}
+            aria-label={t("Solo Safe {trackName}", { trackName: channel.trackName })}
             aria-pressed={channel.soloSafe === true}
-            title={channel.soloSafe === true ? "Solo Safe on: this track keeps playing while other tracks are soloed" : "Solo Safe: keep this track playing while other tracks are soloed"}
+            title={channel.soloSafe === true ? t("Solo Safe on: this track keeps playing while other tracks are soloed") : t("Solo Safe: keep this track playing while other tracks are soloed")}
             data-testid={`solo-safe-${channel.trackId}`}
             onClick={handleSoloSafeClick}
             type="button"

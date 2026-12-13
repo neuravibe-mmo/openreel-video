@@ -8,7 +8,7 @@ import path from "node:path";
  * Real Electron (Playwright `_electron`): an MCP client that talks to the app in the first
  * moments after the window is created must get a correct answer, not a timeout.
  *
- * The renderer defers the agent/MCP stack (an ~860 KB chunk) until the editor warm-up settled, and
+ * The renderer defers the agent/MCP stack (an ~860 KB chunk) until the first request, and
  * main's bridge sends a request over IPC to a window that may still be loading. Fix under test
  * (17a08df1 and the renderer-ready queue in the main bridge): the IPC handler is registered
  * immediately and the request waits for the stack instead of being dropped.
@@ -59,7 +59,9 @@ describe.skipIf(!enabled)("MCP early request through the main-process bridge (re
     const endpointFile = path.join(work, "mcp-endpoint.json");
     const { _electron } = loadPlaywright();
     const app = await _electron.launch({
-      args: [desktopDir, `--user-data-dir=${path.join(work, "ud")}`],
+      executablePath: process.env.OPENREEL_SMOKE_EXECUTABLE || createRequire(path.join(desktopDir, "package.json"))("electron"),
+      cwd: desktopDir,
+      args: [...(process.env.OPENREEL_SMOKE_EXECUTABLE ? [] : [desktopDir]), `--user-data-dir=${path.join(work, "ud")}`],
       env: { ...process.env, OPENREEL_MCP_ENDPOINT_FILE: endpointFile },
       timeout: 90_000,
     });

@@ -19,7 +19,6 @@ import { InspectorSelectionProvider } from "./inspector/shell/InspectorSelection
 import { useEngineStore } from "../../stores/engine-store";
 import type { Transform, EditingTemplatePrimitive } from "@openreel/core";
 import {
-  ChromaKeyEngine,
   getProjectClipCapabilities,
 } from "@openreel/core";
 import { mergeEditingTemplateControlValues } from "./panels/EditingTemplateControls";
@@ -63,6 +62,8 @@ import { resetClipTransform } from "../../services/reset-clip-transform";
 import { selectedGraphicInstance } from "../../services/graphic-commands";
 import { linkedInstanceOfBakedClip } from "@openreel/core";
 import { lazyWithRetry } from "./inspector/lazy-retry";
+import { useT } from "@openreel/i18n/react";
+import { translateNow } from "@openreel/i18n/translate";
 
 const SubtitleInspector = lazyWithRetry(() =>
   import("./inspector/SubtitleInspector").then((module) => ({ default: module.SubtitleInspector })),
@@ -72,39 +73,42 @@ const MultiCameraPanel = lazyWithRetry(
 );
 
 // Initialize engines as singletons
-const chromaKeyEngine = new ChromaKeyEngine({ width: 1920, height: 1080 });
 
 const Section = InspectorSection;
 
-const EmptyState: React.FC = () => (
-  <div className="workspace-inspector-empty">
-    <h2>Nothing selected</h2>
-    <p>Select a clip, title or transition to edit it here.</p>
-    <div className="workspace-shortcuts">
-      <h3>KEYBOARD SHORTCUTS</h3>
-      {[
-        ["Play / pause", "Space"],
-        ["Shuttle", "J K L"],
-        ["Mark in / out", "I O"],
-        ["Blade tool", "B"],
-        ["Selection tool", "V"],
-        ["Add marker", "M"],
-        ["Undo", "⌘ Z"],
-      ].map(([label, key]) => (
-        <div key={label}>
-          <span>{label}</span>
-          <kbd>{key}</kbd>
-        </div>
-      ))}
+const EmptyState: React.FC = () => {
+  const t = useT();
+  return (
+    <div className="workspace-inspector-empty">
+      <h2>{t("Nothing selected")}</h2>
+      <p>{t("Select a clip, title or transition to edit it here.")}</p>
+      <div className="workspace-shortcuts">
+        <h3>{t("KEYBOARD SHORTCUTS")}</h3>
+        {[
+          ["Play / pause", "Space"],
+          ["Shuttle", "J K L"],
+          ["Mark in / out", "I O"],
+          ["Blade tool", "B"],
+          ["Selection tool", "V"],
+          ["Add marker", "M"],
+          ["Undo", "⌘ Z"],
+        ].map(([label, key]) => (
+          <div key={label}>
+            <span>{t(label)}</span>
+            <kbd>{key}</kbd>
+          </div>
+        ))}
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 interface InspectorPanelBodyProps {
   selectedItems: SelectionItem[];
 }
 
 const InspectorPanelBody = React.memo(function InspectorPanelBody({ selectedItems }: InspectorPanelBodyProps) {
+  const t = useT();
   // Stores
   const {
     getClip,
@@ -316,15 +320,9 @@ const InspectorPanelBody = React.memo(function InspectorPanelBody({ selectedItem
   ]);
 
   // Force re-render trigger - increment to force recalculation of engine values
-  const [updateCounter, forceUpdate] = React.useReducer((x) => x + 1, 0);
+  const [, forceUpdate] = React.useReducer((x) => x + 1, 0);
 
-  // Get current values from engines - recalculate when updateCounter changes
   const clipId = selectedClip?.id || "";
-
-  const chromaKeySettings = useMemo(() => {
-    return clipId ? chromaKeyEngine.getSettings(clipId) : null;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clipId, updateCounter]);
 
   // Get updateClipTransform from store
   const updateClipTransform = useProjectStore(
@@ -365,42 +363,6 @@ const InspectorPanelBody = React.memo(function InspectorPanelBody({ selectedItem
       updateShapeTransform,
       updateTextTransform,
     ],
-  );
-
-  // Chroma Key handlers using ChromaKeyEngine
-  const handleChromaKeyToggle = useCallback(
-    (enabled: boolean) => {
-      if (!selectedClip) return;
-      if (enabled) {
-        chromaKeyEngine.enableChromaKey(selectedClip.id);
-      } else {
-        chromaKeyEngine.disableChromaKey(selectedClip.id);
-      }
-      forceUpdate();
-    },
-    [selectedClip],
-  );
-
-  const handleKeyColorChange = useCallback(
-    (hexColor: string) => {
-      if (!selectedClip) return;
-      const hex = hexColor.replace("#", "");
-      const r = parseInt(hex.substring(0, 2), 16) / 255;
-      const g = parseInt(hex.substring(2, 4), 16) / 255;
-      const b = parseInt(hex.substring(4, 6), 16) / 255;
-      chromaKeyEngine.setKeyColor(selectedClip.id, { r, g, b });
-      forceUpdate();
-    },
-    [selectedClip],
-  );
-
-  const handleToleranceChange = useCallback(
-    (tolerance: number) => {
-      if (!selectedClip) return;
-      chromaKeyEngine.setTolerance(selectedClip.id, tolerance / 100);
-      forceUpdate();
-    },
-    [selectedClip],
   );
 
   const {
@@ -503,14 +465,14 @@ const InspectorPanelBody = React.memo(function InspectorPanelBody({ selectedItem
     void applyClipEffectWithPlaybackLock(
       selectedClip.id,
       "Applying background removal",
-      () => {
-        chromaKeyEngine.enableChromaKey(selectedClip.id);
-        chromaKeyEngine.setKeyColor(selectedClip.id, { r: 0, g: 1, b: 0 });
-        chromaKeyEngine.setTolerance(selectedClip.id, 0.35);
-        forceUpdate();
+      async () => {
+        const store = useProjectStore.getState();
+        const current = store.getVideoEffects(selectedClip.id).find(effect => effect.type === "chromaKey");
+        if (current) await store.toggleVideoEffect(selectedClip.id, current.id, true);
+        else await store.addVideoEffect(selectedClip.id, "chromaKey", { tolerance: 0.35 });
       },
     );
-  }, [applyClipEffectWithPlaybackLock, forceUpdate, selectedClip]);
+  }, [applyClipEffectWithPlaybackLock, selectedClip]);
 
   const handleEnhanceAudio = useCallback(async () => {
     if (!selectedClip) return;
@@ -556,8 +518,8 @@ const InspectorPanelBody = React.memo(function InspectorPanelBody({ selectedItem
           setAudioEnhanced(true);
           setTimeout(() => setAudioEnhanced(false), 2000);
           toast.success(
-            "Noise cleanup applied",
-            "Fine-tune or switch presets in Background Noise Removal.",
+            translateNow("Noise cleanup applied"),
+            translateNow("Fine-tune or switch presets in Background Noise Removal."),
           );
 
           forceUpdate();
@@ -567,10 +529,10 @@ const InspectorPanelBody = React.memo(function InspectorPanelBody({ selectedItem
     } catch (error) {
       console.error("Failed to enhance audio:", error);
       toast.error(
-        "Could not clean up audio",
+        translateNow("Could not clean up audio"),
         error instanceof Error
           ? error.message
-          : "Noise cleanup could not be applied to this clip.",
+          : translateNow("Noise cleanup could not be applied to this clip."),
       );
     } finally {
       setIsEnhancingAudio(false);
@@ -636,25 +598,25 @@ const InspectorPanelBody = React.memo(function InspectorPanelBody({ selectedItem
         if (result.success) {
           if (result.errors.length > 0) {
             toast.warning(
-              "Captions imported with warnings",
-              `${result.errors.length} subtitle segment(s) were skipped.`,
+              translateNow("Captions imported with warnings"),
+              translateNow("{length} subtitle segment(s) were skipped.", { length: String(result.errors.length) }),
             );
           } else {
             toast.success(
-              "Captions imported",
-              "Each cue is now an editable text clip on the Captions track.",
+              translateNow("Captions imported"),
+              translateNow("Each cue is now an editable text clip on the Captions track."),
             );
           }
         } else {
           toast.error(
-            "Caption import failed",
-            result.errors[0] || "No valid captions found.",
+            translateNow("Caption import failed"),
+            result.errors[0] || translateNow("No valid captions found."),
           );
         }
       } catch {
         toast.error(
-          "Caption import failed",
-          "Could not read the selected subtitle file.",
+          translateNow("Caption import failed"),
+          translateNow("Could not read the selected subtitle file."),
         );
       } finally {
         event.target.value = "";
@@ -673,19 +635,6 @@ const InspectorPanelBody = React.memo(function InspectorPanelBody({ selectedItem
     borderRadius: 0,
   };
   const transform = selectedClip?.transform || defaultTransform;
-
-  // Derive UI state from engines
-  const chromaKeyEnabled = chromaKeySettings?.enabled || false;
-  const keyColor = chromaKeySettings
-    ? `#${Math.round(chromaKeySettings.keyColor.r * 255)
-        .toString(16)
-        .padStart(2, "0")}${Math.round(chromaKeySettings.keyColor.g * 255)
-        .toString(16)
-        .padStart(2, "0")}${Math.round(chromaKeySettings.keyColor.b * 255)
-        .toString(16)
-        .padStart(2, "0")}`
-    : "#00ff00";
-  const tolerance = (chromaKeySettings?.tolerance ?? 0.3) * 100;
 
   /** Detect clip type from the selected item itself, not its owning track. */
   const clipType = useMemo(() => {
@@ -832,8 +781,8 @@ const InspectorPanelBody = React.memo(function InspectorPanelBody({ selectedItem
       const template = getEditingTemplate(templateId);
       if (!template) {
         toast.error(
-          "Recipe unavailable",
-          "This recipe definition is no longer available.",
+          translateNow("Recipe unavailable"),
+          translateNow("This recipe definition is no longer available."),
         );
         return;
       }
@@ -849,15 +798,15 @@ const InspectorPanelBody = React.memo(function InspectorPanelBody({ selectedItem
 
       if (!updated) {
         toast.error(
-          "Could not update recipe",
-          "The recipe controls could not be saved for this clip.",
+          translateNow("Could not update recipe"),
+          translateNow("The recipe controls could not be saved for this clip."),
         );
         return;
       }
 
       toast.success(
-        "Recipe updated",
-        `${template.name} was updated on this clip.`,
+        translateNow("Recipe updated"),
+        translateNow("{name} was updated on this clip.", { name: String(template.name) }),
       );
     },
     [
@@ -919,7 +868,7 @@ const InspectorPanelBody = React.memo(function InspectorPanelBody({ selectedItem
     >
       <InspectorSection
         defaultOpen={hasEffectsTab}
-        title={`Effects · ${(selectedClip?.effects?.length ?? 0) + (selectedTimelineClip?.colorGrading?.lut ? 1 : 0)}`}
+        title={t("Effects · {value}", { value: (selectedClip?.effects?.length ?? 0) + (selectedTimelineClip?.colorGrading?.lut ? 1 : 0) })}
         sectionId="effects-overview"
         sectionIds={[...EFFECT_SECTION_IDS, ...(showVideoControls ? ANIMATION_SECTION_IDS : [])]}
       >
@@ -948,12 +897,6 @@ const InspectorPanelBody = React.memo(function InspectorPanelBody({ selectedItem
           handleToggleRecipeControls={handleToggleRecipeControls}
           handleResetRecipeControls={handleResetRecipeControls}
           handleUpdateRecipeControls={handleUpdateRecipeControls}
-          chromaKeyEnabled={chromaKeyEnabled}
-          keyColor={keyColor}
-          tolerance={tolerance}
-          handleChromaKeyToggle={handleChromaKeyToggle}
-          handleKeyColorChange={handleKeyColorChange}
-          handleToleranceChange={handleToleranceChange}
         />
         {showVideoControls && tabIds.includes("animate") && (
           <div
@@ -998,7 +941,7 @@ const InspectorPanelBody = React.memo(function InspectorPanelBody({ selectedItem
       data-clip-type={clipType ?? undefined}
       className="w-full min-w-0 bg-bg-1 flex flex-col h-full overflow-hidden"
     >
-      {selectedTransition ? <h2 className="workspace-transition-heading">Transition</h2> : selectedClip && (
+      {selectedTransition ? <h2 className="workspace-transition-heading">{t("Transition")}</h2> : selectedClip && (
         <WorkspaceTabs
           label="Inspector sections"
           value={visibleInspectorTab}
@@ -1050,10 +993,10 @@ const InspectorPanelBody = React.memo(function InspectorPanelBody({ selectedItem
               />
             )}
           <div hidden={!selectedClip || visibleInspectorTab !== "ai"}>
-            <Section title="Multi-Camera Editing" sectionId="multicam">
+            <Section title={t("Multi-Camera Editing")} sectionId="multicam">
               <InspectorTabErrorBoundary>
                 <React.Suspense
-                  fallback={<p role="status">Loading camera tools…</p>}
+                  fallback={<p role="status">{t("Loading camera tools…")}</p>}
                 >
                   <MultiCameraPanel key={project.id} />
                 </React.Suspense>

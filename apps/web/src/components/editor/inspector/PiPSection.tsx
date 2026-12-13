@@ -14,6 +14,7 @@ import {
 } from "@/icons/lucide-compat";
 import { useProjectStore } from "../../../stores/project-store";
 import type { Transform } from "@openreel/core";
+import { useT } from "@openreel/i18n/react";
 
 interface PiPSectionProps {
   clipId: string;
@@ -190,6 +191,7 @@ const PresetButton: React.FC<{
 );
 
 export const PiPSection: React.FC<PiPSectionProps> = ({ clipId }) => {
+  const t = useT();
   const project = useProjectStore((state) => state.project);
   const updateClipTransform = useProjectStore(
     (state) => state.updateClipTransform,
@@ -327,17 +329,17 @@ export const PiPSection: React.FC<PiPSectionProps> = ({ clipId }) => {
         <PictureInPicture2 size={16} className="text-primary" />
         <div className="flex-1 flex flex-col gap-0.5">
           <span className="text-fg text-[11px] font-medium">
-            Picture-in-Picture
+            {t("Picture-in-Picture")}
           </span>
           <span className="text-fg-2 font-normal text-[9px]">
-            Position and scale video overlay
+            {t("Position and scale video overlay")}
           </span>
         </div>
       </Card>
 
       <div className="space-y-2">
         <span className="text-fg-2 text-[10px] font-medium">
-          Corner Positions
+          {t("Corner Positions")}
         </span>
         <div className="grid grid-cols-4 gap-1">
           {cornerPresets.map((preset) => (
@@ -353,7 +355,7 @@ export const PiPSection: React.FC<PiPSectionProps> = ({ clipId }) => {
 
       <div className="space-y-2">
         <span className="text-fg-2 text-[10px] font-medium">
-          Split Screen
+          {t("Split Screen")}
         </span>
         <div className="grid grid-cols-4 gap-1">
           {splitPresets.map((preset) => (
@@ -369,7 +371,7 @@ export const PiPSection: React.FC<PiPSectionProps> = ({ clipId }) => {
 
       <div className="space-y-2">
         <span className="text-fg-2 text-[10px] font-medium">
-          Center & Full
+          {t("Center & Full")}
         </span>
         <div className="grid grid-cols-3 gap-1">
           {centerPresets.map((preset) => (
@@ -384,24 +386,24 @@ export const PiPSection: React.FC<PiPSectionProps> = ({ clipId }) => {
       </div>
 
       <Button onClick={() => setShowAdvanced(!showAdvanced)} type="button" aria-label={(`${showAdvanced ? "Hide" : "Show"} Advanced Controls`).trim() || undefined} className="inline-flex min-w-0 items-center justify-center gap-1.5 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 border border-border hover:bg-bg-3 w-full py-1.5 text-[10px] text-fg-2 hover:text-fg bg-bg-2 rounded-lg transition-colors">
-        <span className="truncate">{`${showAdvanced ? "Hide" : "Show"} Advanced Controls`}</span>
+        <span className="truncate">{showAdvanced ? t("Hide Advanced Controls") : t("Show Advanced Controls")}</span>
       </Button>
 
       {showAdvanced && (
         <div className="space-y-3 pt-2 border-t border-border">
           <div className="space-y-2">
             <span className="text-fg-2 text-[10px] font-medium">
-              Position
+              {t("Position")}
             </span>
             <ControlSlider
-              label="X Position"
+              label={t("X Position")}
               value={currentTransform.position.x}
               onChange={(v) => handlePositionChange("x", v)}
               min={-1}
               max={1}
             />
             <ControlSlider
-              label="Y Position"
+              label={t("Y Position")}
               value={currentTransform.position.y}
               onChange={(v) => handlePositionChange("y", v)}
               min={-1}
@@ -411,24 +413,24 @@ export const PiPSection: React.FC<PiPSectionProps> = ({ clipId }) => {
 
           <div className="space-y-2">
             <span className="text-fg-2 text-[10px] font-medium">
-              Scale
+              {t("Scale")}
             </span>
             <ControlSlider
-              label="Uniform Scale"
+              label={t("Uniform Scale")}
               value={currentTransform.scale.x}
               onChange={(v) => handleScaleChange("both", v)}
               min={0.1}
               max={2}
             />
             <ControlSlider
-              label="X Scale"
+              label={t("X Scale")}
               value={currentTransform.scale.x}
               onChange={(v) => handleScaleChange("x", v)}
               min={0.1}
               max={2}
             />
             <ControlSlider
-              label="Y Scale"
+              label={t("Y Scale")}
               value={currentTransform.scale.y}
               onChange={(v) => handleScaleChange("y", v)}
               min={0.1}
@@ -438,10 +440,10 @@ export const PiPSection: React.FC<PiPSectionProps> = ({ clipId }) => {
 
           <div className="space-y-2">
             <span className="text-fg-2 text-[10px] font-medium">
-              Appearance
+              {t("Appearance")}
             </span>
             <ControlSlider
-              label="Border Radius"
+              label={t("Border Radius")}
               value={currentTransform.borderRadius || 0}
               onChange={handleBorderRadiusChange}
               min={0}
@@ -449,7 +451,7 @@ export const PiPSection: React.FC<PiPSectionProps> = ({ clipId }) => {
               unit="px"
             />
             <ControlSlider
-              label="Opacity"
+              label={t("Opacity")}
               value={currentTransform.opacity}
               onChange={handleOpacityChange}
               min={0}
@@ -459,13 +461,13 @@ export const PiPSection: React.FC<PiPSectionProps> = ({ clipId }) => {
         </div>
       )}
 
-      <Button onClick={handleReset} type="button" aria-label="Reset to Default" className="min-w-0 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 border border-border hover:bg-bg-3 w-full flex items-center justify-center gap-1.5 py-2 text-[10px] text-fg-2 hover:text-fg bg-bg-2 rounded-lg transition-colors">
+      <Button onClick={handleReset} type="button" aria-label={t("Reset to Default")} className="min-w-0 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 h-7 px-2.5 border border-border hover:bg-bg-3 w-full flex items-center justify-center gap-1.5 py-2 text-[10px] text-fg-2 hover:text-fg bg-bg-2 rounded-lg transition-colors">
         <span className="flex h-4 w-4 shrink-0 items-center justify-center">{<RotateCcw size={12} />}</span>
-        <span className="truncate">{"Reset to Default"}</span>
+        <span className="truncate">{t("Reset to Default")}</span>
       </Button>
 
       <span className="text-fg-2 font-normal text-center text-[9px]">
-        Drag clip in preview to fine-tune position
+        {t("Drag clip in preview to fine-tune position")}
       </span>
     </div>
   );

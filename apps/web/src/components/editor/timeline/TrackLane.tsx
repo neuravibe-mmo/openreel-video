@@ -36,8 +36,9 @@ import { dropSourceRange } from "../../../services/source-monitor-commands";
 import { mediaDisplayDuration } from "@openreel/core";
 import { phoneTrackLayout } from "../mobile/mobile-timeline-layout";
 import { placeSequenceOnTimeline } from "../../../services/sequence-commands";
+import { useT } from "@openreel/i18n/react";
+import { translateNow } from "@openreel/i18n/translate";
 
-const CLIP_SCROLL_BUCKET = 96;
 /** Must match the Timeline, which quantises the scroll position it hands to each lane. */
 export const LANE_SCROLL_BUCKET = 256;
 const HANDLE_MARGIN = 48;
@@ -132,6 +133,7 @@ export const TrackLane: React.FC<TrackLaneProps> = React.memo(function TrackLane
   onSelectTransition,
   selectedTransitionId = null,
 }) {
+  const t = useT();
   const isExpanded = useTimelineStore((state) => state.expandedTracks.has(track.id));
   const viewportWidth = useTimelineStore((state) => state.viewportWidth);
   const snapSettings = useUIStore((state) => state.snapSettings);
@@ -259,7 +261,7 @@ export const TrackLane: React.FC<TrackLaneProps> = React.memo(function TrackLane
                 .project.mediaLibrary.items.find(i => !beforeIds.has(i.id));
               if (newItem) {
                 await placeMediaClip(newItem.id, track.id, snapResult.time);
-                toast.success(`Added to ${track.name}`, file.name);
+                toast.success(translateNow("Added to {name}", { name: track.name }), file.name);
               }
             }
           } catch (err) {
@@ -307,7 +309,7 @@ export const TrackLane: React.FC<TrackLaneProps> = React.memo(function TrackLane
             const component =
               data.component === "video" || data.component === "audio" ? data.component : "both";
             const outcome = dropSourceRange(data.mediaId, track.id, snapResult.time, component);
-            if (!outcome.success) toast.warning("Source drop", outcome.message);
+            if (!outcome.success) toast.warning(translateNow("Source drop"), outcome.message);
             return;
           }
           onDropMedia(track.id, data.mediaId, snapResult.time);
@@ -368,6 +370,7 @@ export const TrackLane: React.FC<TrackLaneProps> = React.memo(function TrackLane
   // `scrollX` arrives quantised to LANE_SCROLL_BUCKET by the Timeline (so the lane only re-renders when the
   // culled window can change); the window is widened by one bucket so it stays a superset of the real viewport.
   // The overscan shrinks by half a bucket per side in exchange, so the mounted width stays 2 x viewport.
+  // Clips use this same window for their bars and thumbnails, including the unreported scroll within the bucket.
   const cullViewportWidth = viewportWidth > 0 ? viewportWidth + LANE_SCROLL_BUCKET : viewportWidth;
   const cullOverscan = Math.max(0, viewportWidth / 2 - LANE_SCROLL_BUCKET / 2);
   const previousVisible = useRef<Clip[]>([]);
@@ -384,12 +387,6 @@ export const TrackLane: React.FC<TrackLaneProps> = React.memo(function TrackLane
     return prev.length === next.length && next.every((clip, i) => clip === prev[i]) ? prev : next;
   }, [track.clips, textClips, shapeClips, scrollX, cullViewportWidth, cullOverscan, pixelsPerSecond, selectedClipIds]);
   previousVisible.current = visibleClips;
-
-  // Clips only use the scroll position to cull thumbnails/waveform bars (120px lookahead).
-  // Quantising it (and widening the viewport by the same amount) keeps that cull a superset
-  // of the real viewport while letting memoised clips skip renders for most scroll ticks.
-  const clipScrollX = Math.floor(scrollX / CLIP_SCROLL_BUCKET) * CLIP_SCROLL_BUCKET;
-  const clipViewportWidth = Math.ceil(viewportWidth / CLIP_SCROLL_BUCKET) * CLIP_SCROLL_BUCKET + CLIP_SCROLL_BUCKET;
 
   // Cross-clip derived state (linked audio, J/L offsets, neighbour transitions, lane badge) is
   // folded into primitives once per commit, with identity preserved per clip when unchanged, so
@@ -474,7 +471,7 @@ export const TrackLane: React.FC<TrackLaneProps> = React.memo(function TrackLane
           return (
             <div
               data-gap-selected={track.id}
-              aria-label="Selected gap"
+              aria-label={t("Selected gap")}
               className="absolute top-0 bottom-0 z-10 pointer-events-none border-x border-amber-400 bg-amber-400/20"
               style={{ left: start * pixelsPerSecond, width: (end - start) * pixelsPerSecond }}
             />
@@ -490,8 +487,8 @@ export const TrackLane: React.FC<TrackLaneProps> = React.memo(function TrackLane
               getAllTracks={getAllTracks}
               laneInfo={laneInfos.get(clip.id)}
               pixelsPerSecond={pixelsPerSecond}
-              scrollX={clipScrollX}
-              viewportWidth={clipViewportWidth}
+              scrollX={scrollX}
+              viewportWidth={cullViewportWidth}
               isSelected={selectedClipSet.has(clip.id)}
               trackHeights={trackHeights}
               rowHeights={rowHeights}

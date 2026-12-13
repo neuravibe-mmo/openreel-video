@@ -4,6 +4,7 @@ import {
   useMotionTrackingOverlayStore,
   type TrackingHandle,
 } from "../../../stores/motion-tracking-overlay-store";
+import { useT } from "@openreel/i18n/react";
 
 interface Bounds {
   x: number;
@@ -31,6 +32,7 @@ const HANDLES: Array<{ handle: Exclude<TrackingHandle, "move">; label: string; s
  * on the monitor, in the monitor frame's own pixels.
  */
 export const MotionTrackingOverlay: React.FC<{ clipId: string | null; bounds: Bounds | null }> = ({ clipId, bounds }) => {
+  const t = useT();
   const state = useMotionTrackingOverlayStore();
   const drag = useRef<{ handle: TrackingHandle; startX: number; startY: number; region: NonNullable<typeof state.region> } | null>(null);
   if (!clipId || !bounds || state.clipId !== clipId || !state.region || state.mediaWidth <= 0 || state.mediaHeight <= 0) return null;
@@ -75,7 +77,7 @@ export const MotionTrackingOverlay: React.FC<{ clipId: string | null; bounds: Bo
       <div
         role="group"
         tabIndex={0}
-        aria-label={`Motion tracking target, ${region.width} by ${region.height} at ${region.x}, ${region.y}. Drag to move, arrow keys to nudge.`}
+        aria-label={t("Motion tracking target, {width} by {height} at {x}, {y}. Drag to move, arrow keys to nudge.", { width: region.width, height: region.height, x: region.x, y: region.y })}
         data-testid="motion-tracking-target"
         className="pointer-events-auto absolute cursor-move rounded-[2px] border-2 border-accent bg-accent/10 outline-none focus-visible:ring-2 focus-visible:ring-white"
         style={{ left: box.left, top: box.top, width: box.width, height: box.height, touchAction: "none" }}
@@ -90,7 +92,7 @@ export const MotionTrackingOverlay: React.FC<{ clipId: string | null; bounds: Bo
             key={item.handle}
             role="presentation"
             data-resize-handle={item.handle}
-            title={`Resize from ${item.label}`}
+            title={t("Resize from {label}", { label: item.label })}
             className="pointer-events-auto absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-[2px] border border-black/70 bg-white"
             style={{ ...item.style, cursor: item.cursor, touchAction: "none" }}
             onPointerDown={begin(item.handle)}
@@ -113,7 +115,7 @@ export const MotionTrackingOverlay: React.FC<{ clipId: string | null; bounds: Bo
         />
       ) : null}
       <span className="pointer-events-none absolute rounded bg-black/65 px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-white/85" style={{ left: box.left, top: Math.max(0, box.top - 16) }}>
-        Track target
+        {t("Track target")}
       </span>
     </div>
   );

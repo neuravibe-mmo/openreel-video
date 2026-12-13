@@ -1,13 +1,13 @@
 {
   "name": "@openreel/desktop",
   "private": true,
-  "version": "1.2.0",
+  "version": "2.0.1",
   "type": "commonjs",
   "main": "dist/main/index.js",
   "bin": {
     "openreel-mcp": "dist/mcp-shim/index.js"
   },
-  "homepage": "https://openreel.video",
+  "homepage": "https://open-reel.niiyeboah1996.workers.dev/",
   "author": {
     "name": "OpenReel",
     "email": "support@openreel.video"
@@ -55,12 +55,13 @@
     "test:watch-e2e": "OPENREEL_DESKTOP_WATCH_E2E=1 vitest run test/watch-folders-electron.test.ts test/watch-folders-project-electron.test.ts"
   },
   "dependencies": {
+    "@openreel/i18n": "workspace:*",
     "electron-updater": "^6.3.9",
     "zod": "^3.23.8"
   },
   "devDependencies": {
     "@types/node": "^20.14.0",
-    "electron": "^33.0.0",
+    "electron": "^45.5.0",
     "electron-builder": "^24.13.3",
     "tsup": "^8.0.0",
     "typescript": "^5.4.5",

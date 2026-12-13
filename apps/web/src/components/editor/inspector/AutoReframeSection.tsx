@@ -29,6 +29,8 @@ import { useProjectStore } from "../../../stores/project-store";
 import { useEngineStore } from "../../../stores/engine-store";
 import { commitAutoReframe, computeSubjectReframe } from "../../../services/auto-reframe-subject";
 import type { ReframeMotionPreset, ReframeSubjectMode } from "@openreel/core";
+import { useT } from "@openreel/i18n/react";
+import { translateNow } from "@openreel/i18n/translate";
 
 interface AutoReframeSectionProps {
   clipId: string;
@@ -62,6 +64,7 @@ export const AutoReframeSection: React.FC<AutoReframeSectionProps> = ({
   clipId,
   onReframeComplete,
 }) => {
+  const t = useT();
   const [reframeSettings, setReframeSettings] = useState<ReframeSettings>(
     DEFAULT_REFRAME_SETTINGS,
   );
@@ -215,14 +218,14 @@ export const AutoReframeSection: React.FC<AutoReframeSectionProps> = ({
         ? PLATFORM_PRESETS[selectedPlatform].name
         : reframeSettings.targetAspectRatio;
       toast.success(
-        "Auto Reframe Applied",
-        `Project resized to ${platformName} (${targetConfig.width}x${targetConfig.height})`,
+        translateNow("Auto Reframe Applied"),
+        translateNow("Project resized to {platformName} ({width}x{height})", { platformName: String(platformName), width: String(targetConfig.width), height: String(targetConfig.height) }),
       );
     } catch (error) {
       console.error("Auto-reframe failed:", error);
       toast.error(
-        "Auto Reframe Failed",
-        error instanceof Error ? error.message : "Unknown error",
+        translateNow("Auto Reframe Failed"),
+        error instanceof Error ? error.message : translateNow("Unknown error"),
       );
       setIsApplied(false);
     } finally {
@@ -242,14 +245,14 @@ export const AutoReframeSection: React.FC<AutoReframeSectionProps> = ({
       <div className="space-y-3">
         <div>
           <span className="text-fg-2 font-normal mb-2 block text-[10px]">
-            Platform Presets
+            {t("Platform Presets")}
           </span>
             <div className="grid grid-cols-3 gap-1">
               {(Object.keys(PLATFORM_PRESETS) as PlatformPreset[]).map(
                 (platform) => {
                   const PlatformIcon = PLATFORM_ICONS[platform];
                   return (
-                    <Button variant="ghost" key={platform} onClick={() => handleSelectPlatform(platform)} type="button" aria-label={`${PLATFORM_PRESETS[platform].name} platform preset`} className={cn("group/card block h-auto min-w-0 whitespace-normal rounded-[7px] border text-left transition-[background-color,border-color,box-shadow,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50", "border-border bg-bg-1 hover:bg-bg-2", "p-3", `flex items-center gap-1 p-2 rounded text-[9px] transition-colors ${
+                    <Button variant="ghost" key={platform} onClick={() => handleSelectPlatform(platform)} type="button" aria-label={t("{name} platform preset", { name: PLATFORM_PRESETS[platform].name })} className={cn("group/card block h-auto min-w-0 whitespace-normal rounded-[7px] border text-left transition-[background-color,border-color,box-shadow,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50", "border-border bg-bg-1 hover:bg-bg-2", "p-3", `flex items-center gap-1 p-2 rounded text-[9px] transition-colors ${
                         selectedPlatform === platform
                           ? "bg-primary/20 border border-primary text-fg"
                           : "bg-bg-1 hover:bg-background-primary border border-transparent text-fg-2"
@@ -267,13 +270,13 @@ export const AutoReframeSection: React.FC<AutoReframeSectionProps> = ({
 
         <div>
           <span className="text-fg-2 font-normal mb-2 block text-[10px]">
-            Aspect Ratio
+            {t("Aspect Ratio")}
           </span>
           <div className="grid grid-cols-3 gap-1">
             {(Object.keys(ASPECT_RATIO_PRESETS) as AspectRatioPreset[])
               .filter((r) => r !== "custom")
               .map((ratio) => (
-                <Button variant="ghost" key={ratio} onClick={() => handleSelectAspectRatio(ratio)} type="button" aria-label={`${ratio} aspect ratio`} className={cn("group/card block h-auto min-w-0 whitespace-normal rounded-[7px] border text-left transition-[background-color,border-color,box-shadow,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50", "border-border bg-bg-1 hover:bg-bg-2", "p-3", `p-2 rounded text-[9px] transition-colors ${
+                <Button variant="ghost" key={ratio} onClick={() => handleSelectAspectRatio(ratio)} type="button" aria-label={t("{ratio} aspect ratio", { ratio })} className={cn("group/card block h-auto min-w-0 whitespace-normal rounded-[7px] border text-left transition-[background-color,border-color,box-shadow,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50", "border-border bg-bg-1 hover:bg-bg-2", "p-3", `p-2 rounded text-[9px] transition-colors ${
                     reframeSettings.targetAspectRatio === ratio &&
                     !selectedPlatform
                       ? "bg-primary/20 border border-primary text-fg"
@@ -287,9 +290,9 @@ export const AutoReframeSection: React.FC<AutoReframeSectionProps> = ({
 
         <div>
           <span className="text-fg-2 font-normal mb-2 block text-[10px]">
-            Motion
+            {t("Motion")}
           </span>
-          <div className="grid grid-cols-3 gap-1" role="radiogroup" aria-label="Motion preset">
+          <div className="grid grid-cols-3 gap-1" role="radiogroup" aria-label={t("Motion preset")}>
             {MOTION_OPTIONS.map((option) => (
               <Button
                 variant="ghost"
@@ -297,7 +300,7 @@ export const AutoReframeSection: React.FC<AutoReframeSectionProps> = ({
                 type="button"
                 role="radio"
                 aria-checked={reframeSettings.motion === option.id}
-                aria-label={`${option.label} motion`}
+                aria-label={t("{label} motion", { label: option.label })}
                 onClick={() => updateLocalSettings({ motion: option.id })}
                 className={cn(
                   "h-auto rounded-[7px] border p-2 text-[9px] transition-colors",
@@ -306,7 +309,7 @@ export const AutoReframeSection: React.FC<AutoReframeSectionProps> = ({
                     : "bg-bg-1 hover:bg-bg-2 border-transparent text-fg-2",
                 )}
               >
-                {option.label}
+                {t(option.label)}
               </Button>
             ))}
           </div>
@@ -314,9 +317,9 @@ export const AutoReframeSection: React.FC<AutoReframeSectionProps> = ({
 
         <div>
           <span className="text-fg-2 font-normal mb-2 block text-[10px]">
-            Subject
+            {t("Subject")}
           </span>
-          <div className="grid grid-cols-2 gap-1" role="radiogroup" aria-label="Subject">
+          <div className="grid grid-cols-2 gap-1" role="radiogroup" aria-label={t("Subject")}>
             {SUBJECT_OPTIONS.map((option) => (
               <Button
                 variant="ghost"
@@ -324,7 +327,7 @@ export const AutoReframeSection: React.FC<AutoReframeSectionProps> = ({
                 type="button"
                 role="radio"
                 aria-checked={reframeSettings.subjectMode === option.id}
-                aria-label={`Subject ${option.label}`}
+                aria-label={t("Subject {label}", { label: option.label })}
                 onClick={() => updateLocalSettings({ subjectMode: option.id })}
                 className={cn(
                   "h-auto rounded-[7px] border p-2 text-[9px] transition-colors",
@@ -333,19 +336,19 @@ export const AutoReframeSection: React.FC<AutoReframeSectionProps> = ({
                     : "bg-bg-1 hover:bg-bg-2 border-transparent text-fg-2",
                 )}
               >
-                {option.label}
+                {t(option.label)}
               </Button>
             ))}
           </div>
           <span className="text-fg-2 font-normal mt-1 block text-[9px]">
             {reframeSettings.subjectMode === "person"
-              ? "Follows the person matte only."
-              : "Follows people, falling back to skin-tone detection when none is found."}
+              ? t("Follows the person matte only.")
+              : t("Follows people, falling back to skin-tone detection when none is found.")}
           </span>
         </div>
 
         <PropertySlider
-          label="Center Bias"
+          label={t("Center Bias")}
           min={0}
           max={100}
           step={1}
@@ -360,10 +363,10 @@ export const AutoReframeSection: React.FC<AutoReframeSectionProps> = ({
 
         <div className="flex items-center justify-between">
           <span className="text-fg-2 font-normal text-[10px]">
-            Follow Subject
+            {t("Follow Subject")}
           </span>
           <InspectorToggle
-            ariaLabel="Follow Subject"
+            ariaLabel={t("Follow Subject")}
             checked={reframeSettings.followSubject}
             onChange={() =>
               updateLocalSettings({
@@ -408,25 +411,25 @@ export const AutoReframeSection: React.FC<AutoReframeSectionProps> = ({
             )}</span>
           <span className="truncate">{isInitializing || isProcessing
               ? isInitializing
-                ? "Initializing..."
-                : "Analyzing..."
+                ? t("Initializing...")
+                : t("Analyzing...")
               : isApplied
-                ? "Applied - Click to Reanalyze"
-                : "Analyze & Reframe"}</span>
+                ? t("Applied - Click to Reanalyze")
+                : t("Analyze & Reframe")}</span>
         </Button>
 
         {trackingSource && (
           <span className="text-fg-2 font-normal text-center text-[9px]" data-testid="reframe-tracking-source">
             {trackingSource === "person"
-              ? "Tracked with person detection"
+              ? t("Tracked with person detection")
               : trackingSource === "heuristic"
-                ? "Person detection unavailable, used skin-tone fallback"
-                : "No subject found, centred"}
+                ? t("Person detection unavailable, used skin-tone fallback")
+                : t("No subject found, centred")}
           </span>
         )}
 
         <span className="text-fg-2 font-normal text-center text-[9px]">
-          Output:{" "}
+          {t("Output:")}{" "}
           {ASPECT_RATIO_PRESETS[reframeSettings.targetAspectRatio].width} x{" "}
           {ASPECT_RATIO_PRESETS[reframeSettings.targetAspectRatio].height}
         </span>

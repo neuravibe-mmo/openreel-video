@@ -1,3 +1,4 @@
+import { translateNow } from "@openreel/i18n/translate";
 import { memo, useEffect, useRef, useState } from "react";
 import {
   busOutputProblem,
@@ -34,6 +35,7 @@ import { useTimelineStore } from "../../stores/timeline-store";
 import { toast } from "../../stores/notification-store";
 import { volumeToDb, formatDb } from "./types";
 import type { SignalLevel, StereoSignalLevels } from "../../services/audio-mixer-meter";
+import { useT } from "@openreel/i18n/react";
 
 const MASTER = "master";
 
@@ -41,7 +43,7 @@ const MASTER = "master";
 export async function commitRoutingPlan(plan: RoutingPlan): Promise<boolean> {
   const result = await useProjectStore.getState().applyAudioRouting(plan);
   if (!result.success) {
-    toast.error(result.error?.message ?? (plan.ok ? "Could not change the routing." : plan.message));
+    toast.error(result.error?.message ?? (plan.ok ? translateNow("Could not change the routing.") : plan.message));
     return false;
   }
   return true;
@@ -66,18 +68,19 @@ export const OutputSelect = memo(function OutputSelect({
   onChange: (output: string | undefined) => void;
   className?: string;
 }) {
+  const t = useT();
   const current = value && buses.some((b) => b.id === value) ? value : MASTER;
   return (
     <Select value={current} onValueChange={(next) => onChange(next === MASTER ? undefined : next)}>
       <SelectTrigger
-        aria-label={`${label} output`}
+        aria-label={t("{label} output", { label })}
         data-testid={testId}
         className={cn("h-6 w-full gap-1 px-1.5 text-[11px]", className)}
       >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={MASTER}>Master</SelectItem>
+        <SelectItem value={MASTER}>{t("Master")}</SelectItem>
         {buses
           .filter((b) => b.id !== busId)
           .map((b) => {
@@ -128,6 +131,7 @@ export const PeakHoldReadout = memo(function PeakHoldReadout({
   label: string;
   testId: string;
 }) {
+  const t = useT();
   const { peak, reset } = usePeakHold(levels);
   const db = volumeToDb(peak);
   const hot = peak >= 1;
@@ -135,15 +139,15 @@ export const PeakHoldReadout = memo(function PeakHoldReadout({
     <button
       type="button"
       onClick={reset}
-      title={`${label} peak hold (click to reset)`}
-      aria-label={`${label} peak hold`}
+      title={t("{label} peak hold (click to reset)", { label })}
+      aria-label={t("{label} peak hold", { label })}
       data-testid={testId}
       className={cn(
         "h-4 w-full rounded-sm bg-bg-2 text-center font-mono text-[10px] tabular-nums",
         hot ? "text-status-error" : "text-fg-muted",
       )}
     >
-      {peak > 0 ? `${formatDb(db)} dB` : "-∞ dB"}
+      {peak > 0 ? `${formatDb(db)} dB` : t("-∞ dB")}
     </button>
   );
 });
@@ -195,6 +199,7 @@ export function AutomationPointsEditor({
   onCommit: (points: AutomationPoint[] | null) => void;
   testId: string;
 }) {
+  const t = useT();
   const playhead = useTimelineStore((s) => s.playheadPosition);
   const list = points ?? [];
   const commit = (next: AutomationPoint[]) =>
@@ -202,7 +207,7 @@ export function AutomationPointsEditor({
   return (
     <div className="flex flex-col gap-2" data-testid={testId}>
       <div className="text-xs font-semibold text-fg">{title}</div>
-      {list.length === 0 && <div className="text-[11px] text-fg-muted">No automation. The level stays at its fader value.</div>}
+      {list.length === 0 && <div className="text-[11px] text-fg-muted">{t("No automation. The level stays at its fader value.")}</div>}
       {list.map((point, index) => (
         <div key={`${index}-${point.time}`} className="flex items-center gap-1" data-testid={`${testId}-point-${index}`}>
           <Input
@@ -210,7 +215,7 @@ export function AutomationPointsEditor({
             step={0.1}
             min={0}
             defaultValue={Number(point.time.toFixed(3))}
-            aria-label={`${title} point ${index + 1} time (s)`}
+            aria-label={t("{title} point {value} time (s)", { title, value: index + 1 })}
             className="h-6 w-16 px-1 text-[11px]"
             onBlur={(e) => {
               const time = Math.max(0, Number(e.currentTarget.value));
@@ -224,7 +229,7 @@ export function AutomationPointsEditor({
             min={0}
             max={max}
             defaultValue={Number(point.value.toFixed(3))}
-            aria-label={`${title} point ${index + 1} level`}
+            aria-label={t("{title} point {value} level", { title, value: index + 1 })}
             className="h-6 w-16 px-1 text-[11px]"
             onBlur={(e) => {
               const value = Math.min(max, Math.max(0, Number(e.currentTarget.value)));
@@ -237,7 +242,7 @@ export function AutomationPointsEditor({
             variant="ghost"
             size="icon-sm"
             className="size-5 text-fg-muted hover:text-status-error"
-            aria-label={`Remove ${title} point ${index + 1}`}
+            aria-label={t("Remove {title} point {value}", { title, value: index + 1 })}
             onClick={() => commit(list.filter((_, i) => i !== index))}
           >
             <X size={11} aria-hidden />
@@ -253,11 +258,11 @@ export function AutomationPointsEditor({
           data-testid={`${testId}-add`}
           onClick={() => commit([...list, { time: Number(playhead.toFixed(3)), value: list.length ? list[list.length - 1].value : baseLevel }])}
         >
-          Add point at playhead
+          {t("Add point at playhead")}
         </Button>
         {list.length > 0 && (
           <Button type="button" size="sm" variant="ghost" className="h-6 px-2 text-[11px]" onClick={() => onCommit(null)}>
-            Clear
+            {t("Clear")}
           </Button>
         )}
       </div>
@@ -277,12 +282,13 @@ export const SendsSection = memo(function SendsSection({
   sends: readonly AudioSend[] | undefined;
   buses: readonly AudioBus[];
 }) {
+  const t = useT();
   const list = sends ?? [];
   const free = buses.filter((b) => !list.some((s) => s.busId === b.id));
   const timeline = () => useProjectStore.getState().project.timeline;
   return (
-    <div className="flex w-full flex-col gap-1" role="group" aria-label={`${trackName} sends`} data-testid={`sends-${trackId}`}>
-      <span className="text-[10px] font-semibold uppercase tracking-wide text-fg-muted">Sends {list.length}</span>
+    <div className="flex w-full flex-col gap-1" role="group" aria-label={t("{trackName} sends", { trackName })} data-testid={`sends-${trackId}`}>
+      <span className="text-[10px] font-semibold uppercase tracking-wide text-fg-muted">{t("Sends")} {list.length}</span>
       {list.map((send) => {
         const bus = buses.find((b) => b.id === send.busId);
         const name = bus?.name ?? "Missing bus";
@@ -302,11 +308,11 @@ export const SendsSection = memo(function SendsSection({
                 variant="ghost"
                 className={cn("h-4 px-1 text-[9px] font-bold", send.preFader ? "text-status-warning" : "text-fg-muted")}
                 aria-pressed={send.preFader}
-                aria-label={`${send.preFader ? "Pre" : "Post"}-fader send from ${trackName} to ${name}; click to switch`}
-                title={send.preFader ? "Pre-fader (ignores the track fader)" : "Post-fader (follows the track fader)"}
+                aria-label={send.preFader ? t("Pre-fader send from {trackName} to {name}; click to switch", { trackName, name }) : t("Post-fader send from {trackName} to {name}; click to switch", { trackName, name })}
+                title={send.preFader ? t("Pre-fader (ignores the track fader)") : t("Post-fader (follows the track fader)")}
                 onClick={() => void commitRoutingPlan(planSetSend(timeline(), trackId, send.id, { preFader: !send.preFader }))}
               >
-                {send.preFader ? "PRE" : "POST"}
+                {send.preFader ? t("PRE") : t("POST")}
               </Button>
               <Popover>
                 <PopoverTrigger asChild>
@@ -314,7 +320,7 @@ export const SendsSection = memo(function SendsSection({
                     type="button"
                     variant="ghost"
                     className={cn("h-4 px-1 text-[9px] font-bold", send.automation?.length ? "text-accent" : "text-fg-muted")}
-                    aria-label={`Automate send from ${trackName} to ${name}`}
+                    aria-label={t("Automate send from {trackName} to {name}", { trackName, name })}
                     data-testid={`send-auto-${trackId}-${send.id}`}
                   >
                     A
@@ -329,7 +335,7 @@ export const SendsSection = memo(function SendsSection({
             onFocusOutside={(event) => event.preventDefault()}
           >
                   <AutomationPointsEditor
-                    title={`${trackName} → ${name} send level`}
+                    title={t("{trackName} → {name} send level", { trackName, name })}
                     points={send.automation}
                     baseLevel={send.level}
                     max={4}
@@ -343,7 +349,7 @@ export const SendsSection = memo(function SendsSection({
                 variant="ghost"
                 size="icon-sm"
                 className="size-4 text-fg-muted hover:text-status-error"
-                aria-label={`Remove send from ${trackName} to ${name}`}
+                aria-label={t("Remove send from {trackName} to {name}", { trackName, name })}
                 onClick={() => void commitRoutingPlan(planRemoveSend(timeline(), trackId, send.id))}
               >
                 <X size={10} aria-hidden />
@@ -352,7 +358,7 @@ export const SendsSection = memo(function SendsSection({
             <div className="flex items-center gap-1">
               <LevelSlider
                 value={send.level}
-                label={`Send level ${trackName} to ${name}`}
+                label={t("Send level {trackName} to {name}", { trackName, name })}
                 onCommit={(level) => void commitRoutingPlan(planSetSend(timeline(), trackId, send.id, { level }))}
               />
               <span className="w-11 shrink-0 text-right font-mono text-[10px] text-fg-muted">{toDbText(send.level)}</span>
@@ -368,12 +374,12 @@ export const SendsSection = memo(function SendsSection({
             size="sm"
             className="h-6 w-full gap-1 px-1 text-[11px]"
             disabled={free.length === 0}
-            aria-label={`Add send to ${trackName}`}
-            title={buses.length === 0 ? "Add a bus first" : free.length === 0 ? "Already sending to every bus" : undefined}
+            aria-label={t("Add send to {trackName}", { trackName })}
+            title={buses.length === 0 ? t("Add a bus first") : free.length === 0 ? t("Already sending to every bus") : undefined}
             data-testid={`add-send-${trackId}`}
           >
             <Plus size={11} aria-hidden />
-            Add send
+            {t("Add send")}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">

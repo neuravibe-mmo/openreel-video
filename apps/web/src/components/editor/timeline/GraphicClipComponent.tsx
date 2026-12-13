@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { protectedDurations, type GraphicInstance, type Track } from "@openreel/core";
+import { useT } from "@openreel/i18n/react";
 import { Link2 } from "lucide-react";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from "@openreel/ui";
 import { calculateSnap } from "./utils";
@@ -46,6 +47,7 @@ const GraphicClipComponentImpl: React.FC<GraphicClipComponentProps> = ({
   onSelect,
   allTracks,
 }) => {
+  const t = useT();
   const locked = allTracks.find((track) => track.id === instance.trackId)?.locked ?? false;
   const snapSettings = useUIStore((state) => state.snapSettings);
   const [live, setLive] = useState<{ startTime: number; duration: number } | null>(null);
@@ -140,7 +142,7 @@ const GraphicClipComponentImpl: React.FC<GraphicClipComponentProps> = ({
     <div
       role="button"
       tabIndex={0}
-      aria-label={`Select graphic ${instance.name}`}
+      aria-label={t("Select graphic {name}", { name: instance.name })}
       data-linked-composition={linkedId}
       onDoubleClick={linkedId ? () => { void openLinkedCompositionWindow(linkedId); } : undefined}
       aria-pressed={isSelected}
@@ -159,7 +161,7 @@ const GraphicClipComponentImpl: React.FC<GraphicClipComponentProps> = ({
         onSelect(anchorId, event.shiftKey || event.metaKey || event.ctrlKey);
       }}
       className={`absolute top-1 bottom-1 rounded-[4px] overflow-hidden cursor-grab group border ${
-        isSelected ? "ring-1 ring-accent border-accent z-10" : "border-sky-400/50 hover:border-sky-300/70 hover:brightness-110"
+        isSelected ? "ring-1 ring-accent border-accent z-10" : "border-sky-400/50 hover:border-sky-300/70 hover:outline hover:outline-1 hover:-outline-offset-1 hover:outline-white/30"
       }`}
       style={{
         backgroundColor: "color-mix(in srgb, #0ea5e9 38%, var(--bg-2, #1b1b1d))",
@@ -167,7 +169,6 @@ const GraphicClipComponentImpl: React.FC<GraphicClipComponentProps> = ({
         width: `max(1px, calc(${Math.max(width, 40)}px - var(--timeline-clip-inset, 0px) * 2))`,
         marginLeft: "var(--timeline-clip-inset, 0px)",
         willChange: interacting ? "transform, width" : "auto",
-        transition: interacting ? "none" : "opacity 150ms, box-shadow 150ms",
       }}
     >
       {introWidth > 2 && (
@@ -190,7 +191,7 @@ const GraphicClipComponentImpl: React.FC<GraphicClipComponentProps> = ({
         <div
           key={edge}
           data-timeline-trim={edge}
-          aria-label={edge === "left" ? "Trim start" : "Trim end"}
+          aria-label={edge === "left" ? t("Trim start") : t("Trim end")}
           onMouseDown={(event) =>
             begin(event, { kind: edge, originX: event.clientX, startTime: instance.startTime, duration: instance.duration })
           }
@@ -200,7 +201,7 @@ const GraphicClipComponentImpl: React.FC<GraphicClipComponentProps> = ({
         />
       ))}
       <div className="relative w-full h-full flex items-center gap-1 px-3 pointer-events-none">
-        {linkedId && <Link2 size={10} aria-label="Linked composition" className="shrink-0 text-fg" />}
+        {linkedId && <Link2 size={10} aria-label={t("Linked composition")} className="shrink-0 text-fg" />}
         <span className="text-[10px] font-semibold text-fg truncate">{instance.name}</span>
       </div>
     </div>
@@ -211,10 +212,10 @@ const GraphicClipComponentImpl: React.FC<GraphicClipComponentProps> = ({
       <ContextMenuContent className="w-[230px] [&_[role=menuitem]]:text-xs" data-testid="graphic-bar-menu">
         {linkedId ? (
           <>
-            <ContextMenuItem data-testid="menu-open-linked" onSelect={() => { void openLinkedCompositionWindow(linkedId); }}>Open Linked Composition</ContextMenuItem>
-            <ContextMenuItem data-testid="menu-render-replace" onSelect={() => { void renderAndReplaceCommand(instance.id); }}>Render and Replace</ContextMenuItem>
+            <ContextMenuItem data-testid="menu-open-linked" onSelect={() => { void openLinkedCompositionWindow(linkedId); }}>{t("Open Linked Composition")}</ContextMenuItem>
+            <ContextMenuItem data-testid="menu-render-replace" onSelect={() => { void renderAndReplaceCommand(instance.id); }}>{t("Render and Replace")}</ContextMenuItem>
             <ContextMenuSeparator />
-            <ContextMenuItem onSelect={() => { void detachLinkedCompositionCommand(instance.id); }}>Unlink from Composition</ContextMenuItem>
+            <ContextMenuItem onSelect={() => { void detachLinkedCompositionCommand(instance.id); }}>{t("Unlink from Composition")}</ContextMenuItem>
           </>
         ) : (
           <ContextMenuItem
@@ -224,11 +225,11 @@ const GraphicClipComponentImpl: React.FC<GraphicClipComponentProps> = ({
               void replaceSelectionWithLinkedComposition(instance.name);
             }}
           >
-            Replace with Linked Composition
+            {t("Replace with Linked Composition")}
           </ContextMenuItem>
         )}
         <ContextMenuSeparator />
-        <ContextMenuItem onSelect={() => { void ungroupGraphicCommand(instance.id); }}>Ungroup Layers</ContextMenuItem>
+        <ContextMenuItem onSelect={() => { void ungroupGraphicCommand(instance.id); }}>{t("Ungroup Layers")}</ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>
   );

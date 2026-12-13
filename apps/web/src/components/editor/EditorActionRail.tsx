@@ -27,6 +27,7 @@ import {
   useEditorWorkspaceStore,
   type AssetSection,
 } from "../../stores/editor-workspace-store";
+import { useT } from "@openreel/i18n/react";
 
 const tools = [
   ["media", "Media", Film],
@@ -45,6 +46,7 @@ const tools = [
 ] as const;
 
 export function EditorActionRail() {
+  const t = useT();
   const section = useEditorWorkspaceStore((s) => s.section);
   const setSection = useEditorWorkspaceStore((s) => s.setSection);
   const chatVisible = useUIStore((s) => s.panels.agentChat?.visible ?? false);
@@ -63,7 +65,7 @@ export function EditorActionRail() {
         <Button
           variant="ghost"
           size="icon"
-          aria-label={label}
+          aria-label={t(label)}
           aria-pressed={active}
           className={`workspace-rail-button ${active ? "is-active" : ""}`}
           onClick={onClick}
@@ -71,14 +73,14 @@ export function EditorActionRail() {
           {icon}
         </Button>
       </TooltipTrigger>
-      <TooltipContent side="right">{label}</TooltipContent>
+      <TooltipContent side="right">{t(label)}</TooltipContent>
     </Tooltip>
   );
   return (
     <TooltipProvider delayDuration={350}>
       <nav
         data-tour="toolbar"
-        aria-label="Editor tools"
+        aria-label={t("Editor tools")}
         className="workspace-rail"
       >
         <div className="workspace-rail-scroll" data-testid="workspace-rail-scroll">

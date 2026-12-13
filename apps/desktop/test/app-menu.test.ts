@@ -1,3 +1,5 @@
+import { beforeAll } from "vitest";
+import { loadDictionary } from "@openreel/i18n/translate";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("electron", () => ({
@@ -23,6 +25,8 @@ function walk(nodes: Node[], out: Node[] = []): Node[] {
   return out;
 }
 
+beforeAll(() => loadDictionary("zh-CN"));
+
 describe("application menu Help items", () => {
   for (const platform of ["darwin", "win32", "linux"]) {
     it(`has onboarding re-entry items on ${platform}`, () => {
@@ -41,4 +45,13 @@ describe("application menu Help items", () => {
       expect(dead.map((n) => n.label)).toEqual([]);
     });
   }
+
+  it("builds the application menu in Simplified Chinese", () => {
+    const template = buildMenuTemplate("linux", "zh-CN");
+    expect(template.map((m) => m.label)).toEqual(["文件", "编辑", "效果", "视图", "窗口", "帮助"]);
+    const file = template.find((m) => m.label === "文件")!;
+    expect(file.submenu!.map((i) => i.label)).toEqual(
+      expect.arrayContaining(["新建项目", "打开…", "导出…"]),
+    );
+  });
 });

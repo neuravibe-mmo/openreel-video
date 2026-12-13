@@ -49,6 +49,7 @@ export default defineConfig({
     conditions: ["onnxruntime-web-use-extern-wasm"],
     dedupe: ["react", "react-dom"],
     alias: {
+      ...(isDesktop ? { "./lazy-tool-groups": path.resolve(__dirname, "../../packages/agent/src/tool-groups.desktop.ts") } : {}),
       // Profiling aid (perf-harness): React's profiling renderer populates fiber.actualDuration.
       ...(process.env.OPENREEL_REACT_PROFILING === "1"
         ? { "react-dom/client": path.resolve(__dirname, "./node_modules/react-dom/profiling") }
@@ -56,6 +57,9 @@ export default defineConfig({
       react: path.resolve(__dirname, "./node_modules/react"),
       "react-dom": path.resolve(__dirname, "./node_modules/react-dom"),
       "@": path.resolve(__dirname, "./src"),
+      "@openreel/i18n/react": path.resolve(__dirname, "../../packages/i18n/src/react.ts"),
+      "@openreel/i18n/translate": path.resolve(__dirname, "../../packages/i18n/src/translate.ts"),
+      "@openreel/i18n": path.resolve(__dirname, "../../packages/i18n/src"),
       "@openreel/core": path.resolve(__dirname, "../../packages/core/src"),
       "@openreel/collab": path.resolve(__dirname, "../../packages/collab/src"),
       "@openreel/agent": path.resolve(__dirname, "../../packages/agent/src"),
@@ -103,9 +107,17 @@ export default defineConfig({
           // experimentalMinChunkSize folded them into the shared engine chunk, which then statically imported
           // the 960 KB three chunk: ~18 ms of compile on every editor open for code a 2D project never runs.
           if (isDesktop && /\/(?:packages\/core\/src\/(?:motion\/motion|video\/overlay)-three-renderer|apps\/web\/src\/components\/editor\/preview\/threejs-layer-renderer)\.ts$/.test(id)) return "three-renderers";
-          // ...and their small dependencies that the shared engines also use stay out of that chunk, or a manual chunk
-          // would drag them in and the engines would import the renderers (and three) back for them.
-          if (isDesktop && /\/packages\/core\/src\/(?:graphics\/shape-path|motion\/motion-object-sampling|motion\/motion-render-quality)\.ts$/.test(id)) return "three-renderer-deps";
+          // Keep shared geometry and mask math together. The 2D engines need
+          // these helpers without pulling in the three.js renderers.
+          if (isDesktop && /\/packages\/core\/src\/(?:graphics\/shape-path|motion\/motion-object-sampling|motion\/motion-render-quality|video\/clip-iris|video\/object-mask\/raster-ops)\.ts$/.test(id)) return "render-geometry";
+          // Share editor controls and workspace state directly. Otherwise Rollup
+          // puts them inside the recovery dialog, watch folders and guided tour,
+          // which then load when opening a blank project.
+          if (isDesktop && (
+            /\/packages\/ui\/src\/components\/(collapsible|context-menu|select)\.tsx$/.test(id) ||
+            id.endsWith("/stores/editor-workspace-store.ts") ||
+            id.endsWith("/components/onboarding/pro/preset-caption.ts")
+          )) return "editor-controls";
           if (isDesktop && DESKTOP_SHARED_UI.test(id)) return "ui-components";
           // The class-name helpers shared by every ui component stay with react: otherwise Rollup moves them into ui-components,
           // which then imports the entry chunk back (a cycle) or the entry imports the ui chunk for them.

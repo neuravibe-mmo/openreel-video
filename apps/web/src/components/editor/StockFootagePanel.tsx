@@ -18,6 +18,7 @@ import {
   stockCreditText,
   type StockFootage,
 } from "../../services/stock-footage";
+import { useT } from "@openreel/i18n/react";
 
 function formatClipDuration(seconds: number): string {
   const total = Math.max(0, Math.round(seconds));
@@ -31,6 +32,7 @@ function FootagePreview({
   item: StockFootage;
   onClose: () => void;
 }) {
+  const t = useT();
   const video = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -57,7 +59,7 @@ function FootagePreview({
         crossOrigin="anonymous"
         preload="metadata"
         playsInline
-        aria-label={`Preview ${item.title}`}
+        aria-label={t("Preview {title}", { title: item.title })}
         className="aspect-video w-full bg-black"
         onLoadedMetadata={(event) =>
           setDuration(
@@ -73,14 +75,14 @@ function FootagePreview({
         onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)}
         onError={() =>
-          setError("Preview could not load. Close it and try again.")
+          setError(t("Preview could not load. Close it and try again."))
         }
       />
       <div className="flex items-center gap-2 px-2 py-1.5">
         <Button
           variant="ghost"
           size="icon-xs"
-          aria-label={`${playing ? "Pause" : "Play"} footage preview ${item.title}`}
+          aria-label={playing ? t("Pause footage preview {title}", { title: item.title }) : t("Play footage preview {title}", { title: item.title })}
           disabled={Boolean(error)}
           onClick={() => {
             const element = video.current;
@@ -90,14 +92,14 @@ function FootagePreview({
               void element
                 .play()
                 .catch(() =>
-                  setError("Preview could not play. Close it and try again."),
+                  setError(t("Preview could not play. Close it and try again.")),
                 );
           }}
         >
           {playing ? <Pause /> : <Play />}
         </Button>
         <Slider
-          aria-label={`Preview position ${item.title}`}
+          aria-label={t("Preview position {title}", { title: item.title })}
           className="min-w-0 flex-1"
           min={0}
           max={duration || 1}
@@ -117,7 +119,7 @@ function FootagePreview({
         <Button
           variant="ghost"
           size="icon-xs"
-          aria-label={`Mute footage preview ${item.title}`}
+          aria-label={t("Mute footage preview {title}", { title: item.title })}
           aria-pressed={muted}
           onClick={() => {
             if (video.current) {
@@ -131,7 +133,7 @@ function FootagePreview({
         <Button
           variant="ghost"
           size="icon-xs"
-          aria-label={`Close footage preview ${item.title}`}
+          aria-label={t("Close footage preview {title}", { title: item.title })}
           onClick={onClose}
         >
           <X />
@@ -147,6 +149,7 @@ function FootagePreview({
 }
 
 export function StockFootagePanel() {
+  const t = useT();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<StockFootage[]>([]);
   const [nextOffset, setNextOffset] = useState<number>();
@@ -348,16 +351,15 @@ export function StockFootagePanel() {
         <div className="workspace-search min-w-0 flex-1">
           <Search />
           <Input
-            aria-label="Search stock footage"
-            placeholder="Search free footage"
+            aria-label={t("Search stock footage")}
+            placeholder={t("Search free footage")}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
         </div>
       </form>
       <p className="text-[11px] text-fg-muted">
-        Free clips from Wikimedia Commons. Check each clip’s licence and
-        credits.
+        {t("Free clips from Wikimedia Commons. Check each clip’s licence and credits.")}
       </p>
       {error && (
         <Alert variant="destructive">
@@ -367,7 +369,7 @@ export function StockFootagePanel() {
             size="sm"
             onClick={() => void runSearch(searchedQuery.current)}
           >
-            Retry search
+            {t("Retry search")}
           </Button>
         </Alert>
       )}
@@ -380,20 +382,20 @@ export function StockFootagePanel() {
         <div className="flex items-center gap-2">
           {progress !== undefined && (
             <Progress
-              aria-label="Footage download"
+              aria-label={t("Footage download")}
               value={progress}
               className="h-1 flex-1"
             />
           )}
           <Button size="sm" variant="secondary" onClick={() => cancelImport()}>
-            Cancel import
+            {t("Cancel import")}
           </Button>
         </div>
       )}
       <div
         className="workspace-footage-grid"
         aria-busy={loading}
-        aria-label="Stock footage results"
+        aria-label={t("Stock footage results")}
       >
         {results.map((item) => {
           const source = preferredFootageSource(item);
@@ -411,7 +413,7 @@ export function StockFootagePanel() {
                 <Button
                   variant="ghost"
                   className="workspace-footage-poster"
-                  aria-label={`Preview ${item.title}`}
+                  aria-label={t("Preview {title}", { title: item.title })}
                   onClick={() => setPreview(item.id)}
                   onMouseEnter={() => setHovered(item.id)}
                   onMouseLeave={() => setHovered(null)}
@@ -422,7 +424,7 @@ export function StockFootagePanel() {
                     <img
                       crossOrigin="anonymous"
                       src={item.thumbnailUrl}
-                      alt={item.title}
+                      alt={t(item.title)}
                       loading="lazy"
                     />
                   ) : null}
@@ -444,8 +446,8 @@ export function StockFootagePanel() {
                 </Button>
               )}
               <div className="workspace-footage-meta">
-                <strong title={item.title}>{item.title}</strong>
-                <small className="workspace-footage-creator" title={`By ${item.credit.creator}`}>
+                <strong title={t(item.title)}>{t(item.title)}</strong>
+                <small className="workspace-footage-creator" title={t("By {creator}", { creator: item.credit.creator })}>
                   {item.credit.creator}
                 </small>
                 <small>
@@ -461,25 +463,25 @@ export function StockFootagePanel() {
                   }
                   title={
                     exporting
-                      ? "Wait for export to finish"
+                      ? t("Wait for export to finish")
                       : lockedReason || undefined
                   }
                   onClick={() => void importFootage(item)}
-                  aria-label={`Add footage ${item.title}`}
+                  aria-label={t("Add footage {title}", { title: item.title })}
                 >
-                  {importing === item.id ? "Adding…" : "Add"}
+                  {importing === item.id ? t("Adding…") : t("Add")}
                 </Button>
                 <Button
                   size="icon-sm"
                   variant="secondary"
                   asChild
-                  title="Source & licence"
+                  title={t("Source & licence")}
                 >
                   <a
                     href={item.credit.pageUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`Source & licence for ${item.title}`}
+                    aria-label={t("Source & licence for {title}", { title: item.title })}
                   >
                     <ExternalLink size={13} />
                   </a>
@@ -487,16 +489,15 @@ export function StockFootagePanel() {
                 <Button
                   size="icon-sm"
                   variant="secondary"
-                  title="Copy credits"
-                  aria-label={`Copy credits for ${item.title}`}
+                  title={t("Copy credits")}
+                  aria-label={t("Copy credits for {title}", { title: item.title })}
                   onClick={() => {
                     void navigator.clipboard
                       .writeText(stockCreditText(item.credit))
                       .then(
                         () => setStatus("Credits copied."),
                         () =>
-                          setError(
-                            "Could not copy credits. Open Source & licence to view them.",
+                          setError(t("Could not copy credits. Open Source & licence to view them."),
                           ),
                       );
                   }}
@@ -510,12 +511,12 @@ export function StockFootagePanel() {
       </div>
       {loading && (
         <p role="status" className="text-[11px] text-fg-muted">
-          Searching footage…
+          {t("Searching footage…")}
         </p>
       )}
       {!loading && !error && !results.length && (
         <p className="text-[11px] text-fg-muted">
-          No clips found. Try another search.
+          {t("No clips found. Try another search.")}
         </p>
       )}
       {nextOffset !== undefined && (
@@ -527,7 +528,7 @@ export function StockFootagePanel() {
             void runSearch(searchedQuery.current, nextOffset, true)
           }
         >
-          Load more footage
+          {t("Load more footage")}
         </Button>
       )}
     </div>

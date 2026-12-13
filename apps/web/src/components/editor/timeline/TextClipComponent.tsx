@@ -10,6 +10,7 @@ import { calculateSnap } from "./utils";
 import { useProjectStore } from "../../../stores/project-store";
 import { useTimelineStore } from "../../../stores/timeline-store";
 import { useUIStore } from "../../../stores/ui-store";
+import { useT } from "@openreel/i18n/react";
 
 interface TextClipComponentProps {
   textClip: TextClip;
@@ -42,6 +43,7 @@ const TextClipComponentImpl: React.FC<TextClipComponentProps> = ({
   timelineRef,
   trackTopInset = 0,
 }) => {
+  const t = useT();
   const clipRef = useRef<HTMLDivElement>(null);
   const touchGesture = useTimelineTouchGesture();
   const locked = allTracks.find((track) => track.id === textClip.trackId)?.locked ?? false;
@@ -251,7 +253,7 @@ const TextClipComponentImpl: React.FC<TextClipComponentProps> = ({
           ref={clipRef}
           role="button"
           tabIndex={0}
-          aria-label={`Select text clip ${textClip.text || "Text"}`}
+          aria-label={t("Select text clip {value}", { value: textClip.text || "Text" })}
           aria-pressed={isSelected}
           data-locked={locked}
           onClick={handleClick}
@@ -272,7 +274,7 @@ const TextClipComponentImpl: React.FC<TextClipComponentProps> = ({
           } ${
             isSelected
               ? "ring-1 ring-accent border-accent z-10"
-              : "border-purple-400/50 hover:border-purple-300/70 hover:brightness-110"
+              : "border-purple-400/50 hover:border-purple-300/70 hover:outline hover:outline-1 hover:-outline-offset-1 hover:outline-white/30"
           } border`}
           style={{
             backgroundColor: "var(--c-text)",
@@ -280,13 +282,12 @@ const TextClipComponentImpl: React.FC<TextClipComponentProps> = ({
             width: `max(1px, calc(${Math.max(width, 40)}px - var(--timeline-clip-inset, 0px) * 2))`,
             marginLeft: "var(--timeline-clip-inset, 0px)",
             willChange: isInteracting ? 'transform, width' : 'auto',
-            transition: isInteracting ? 'none' : 'opacity 150ms, box-shadow 150ms',
           }}
         >
-          {isSelected && !locked && <TimelineTouchMoveHandle label={`Move ${textClip.text || "Text"}`} onPointerDown={(event) => touchGesture.start(event, handleMouseDown)} />}
+          {isSelected && !locked && <TimelineTouchMoveHandle label={t("Move {value}", { value: textClip.text || "Text" })} onPointerDown={(event) => touchGesture.start(event, handleMouseDown)} />}
           <div
             data-timeline-trim="left"
-            aria-label="Trim start"
+            aria-label={t("Trim start")}
             onPointerDown={(event) => touchGesture.start(event, (e) => handleTrimStart(e, "left"))}
             className={`absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize z-20 flex items-center justify-center transition-opacity ${
               isSelected ? "opacity-100 bg-accent" : "opacity-0 group-hover:opacity-100 hover:bg-accent/50"
@@ -298,7 +299,7 @@ const TextClipComponentImpl: React.FC<TextClipComponentProps> = ({
           </div>
           <div
             data-timeline-trim="right"
-            aria-label="Trim end"
+            aria-label={t("Trim end")}
             onPointerDown={(event) => touchGesture.start(event, (e) => handleTrimStart(e, "right"))}
             className={`absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize z-20 flex items-center justify-center transition-opacity ${
               isSelected ? "opacity-100 bg-accent" : "opacity-0 group-hover:opacity-100 hover:bg-accent/50"
@@ -310,7 +311,7 @@ const TextClipComponentImpl: React.FC<TextClipComponentProps> = ({
           </div>
           <div className="workspace-timeline-text-label w-full h-full flex items-center gap-1 px-3">
             <span className="text-[10px] font-semibold text-fg truncate">
-              {textClip.text || "Text"}
+              {textClip.text || t("Text")}
             </span>
           </div>
         </div>

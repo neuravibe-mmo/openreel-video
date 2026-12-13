@@ -1,5 +1,6 @@
 import React, { useRef } from "react";
 import { dragPlanarCorner, dragPlanarQuad, usePlanarTrackOverlayStore } from "../../../stores/planar-track-overlay-store";
+import { useT } from "@openreel/i18n/react";
 
 interface Bounds { x: number; y: number; width: number; height: number }
 const NAMES = ["top left", "top right", "bottom right", "bottom left"];
@@ -10,6 +11,7 @@ const NAMES = ["top left", "top right", "bottom right", "bottom left"];
  * picture on the monitor, in the monitor frame's own pixels.
  */
 export const PlanarTrackOverlay: React.FC<{ clipId: string | null; bounds: Bounds | null }> = ({ clipId, bounds }) => {
+  const t = useT();
   const state = usePlanarTrackOverlayStore();
   const drag = useRef<{ corner: number | "quad"; x: number; y: number; start: number[] } | null>(null);
   if (!clipId || !bounds || state.clipId !== clipId || !state.corners || state.mediaWidth <= 0 || state.mediaHeight <= 0) return null;
@@ -60,7 +62,7 @@ export const PlanarTrackOverlay: React.FC<{ clipId: string | null; bounds: Bound
           key={i}
           role="slider"
           tabIndex={0}
-          aria-label={`Planar track ${NAMES[i]} corner at ${Math.round(corners[i * 2])}, ${Math.round(corners[i * 2 + 1])}. Drag or use arrow keys.`}
+          aria-label={t("Planar track {value} corner at {value2}, {value3}. Drag or use arrow keys.", { value: NAMES[i], value2: Math.round(corners[i * 2]), value3: Math.round(corners[i * 2 + 1]) })}
           aria-valuenow={Math.round(corners[i * 2])}
           data-testid={`planar-track-corner-${i}`}
           className="pointer-events-auto absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 cursor-crosshair rounded-full border-2 border-black/70 bg-white outline-none focus-visible:ring-2 focus-visible:ring-accent"
@@ -73,7 +75,7 @@ export const PlanarTrackOverlay: React.FC<{ clipId: string | null; bounds: Bound
         />
       ))}
       <span className="pointer-events-none absolute rounded bg-black/65 px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-white/85" style={{ left: pts[0].x, top: Math.max(0, pts[0].y - 18) }}>
-        Planar surface
+        {t("Planar surface")}
       </span>
     </div>
   );

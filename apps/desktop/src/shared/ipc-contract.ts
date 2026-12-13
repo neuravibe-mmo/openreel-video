@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LOCALES } from "@openreel/i18n";
 import type {
   CreationAssetRecipe,
   CreationScene,
@@ -6,6 +7,11 @@ import type {
 
 export { CHANNELS } from "./channels";
 export * from "./onboarding";
+
+export const languageSetArgsSchema = z.object({
+  preference: z.enum(["system", ...LOCALES]),
+  locale: z.enum(LOCALES),
+});
 
 export const hardwareInfoSchema = z.object({
   cpu: z.object({

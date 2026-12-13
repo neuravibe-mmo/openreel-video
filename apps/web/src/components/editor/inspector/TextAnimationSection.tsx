@@ -1,4 +1,5 @@
 import { Button as ShadcnButton, ToggleGroup, ToggleGroupItem } from "@openreel/ui";
+import { translateNow } from "@openreel/i18n/translate";
 import React, { useCallback, useMemo, useState } from "react";
 import { Card } from "@openreel/ui";
 import { Label, Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@openreel/ui";
@@ -24,6 +25,7 @@ import {
   type TextAnimationPreset,
   type TextAnimationParams,
 } from "@openreel/core";
+import { useT } from "@openreel/i18n/react";
 
 interface PresetInfo {
   value: TextAnimationPreset;
@@ -70,17 +72,17 @@ const PresetSelector: React.FC<{
 }> = ({ value, onChange, source, inDuration, outDuration }) => (
   <div className="space-y-2">
     <Label className="block space-y-1.5 text-xs font-normal text-fg-2">
-      <span>Animation Preset</span>
+      <span>{translateNow("Animation Preset")}</span>
       <Select value={value} onValueChange={next => onChange(next as TextAnimationPreset)}>
-        <SelectTrigger aria-label="Animation Preset" className="h-[30px] min-w-0 text-xs"><SelectValue /></SelectTrigger>
-        <SelectContent>{ANIMATION_PRESETS.map(preset => <SelectItem key={preset.value} value={preset.value}>{preset.label}</SelectItem>)}</SelectContent>
+        <SelectTrigger aria-label={translateNow("Animation Preset")} className="h-[30px] min-w-0 text-xs"><SelectValue /></SelectTrigger>
+        <SelectContent>{ANIMATION_PRESETS.map(preset => <SelectItem key={preset.value} value={preset.value}>{translateNow(preset.label)}</SelectItem>)}</SelectContent>
       </Select>
     </Label>
     <span className="text-fg-2 font-normal text-[9px]">
-      {ANIMATION_PRESETS.find((p) => p.value === value)?.description}
+      {translateNow(ANIMATION_PRESETS.find((p) => p.value === value)?.description ?? "")}
     </span>
     <EffectPreviewProvider>
-      <div className="grid grid-cols-2 gap-2" aria-label="Text animation previews">
+      <div className="grid grid-cols-2 gap-2" aria-label={translateNow("Text animation previews")}>
         {ANIMATION_PRESETS.filter((preset) => preset.value !== "none").map(
           (preset) => (
             <TextAnimationPresetCard
@@ -107,6 +109,7 @@ const TextAnimationPresetCard: React.FC<{
   inDuration: number;
   outDuration: number;
 }> = ({ preset, selected, onSelect, source, inDuration, outDuration }) => {
+  const t = useT();
   const side = useTextAnimationSide();
   const { active, handlers } = useLivePreviewActivity();
   const def = useMemo(
@@ -117,7 +120,7 @@ const TextAnimationPresetCard: React.FC<{
   return (
     <ShadcnButton variant="ghost" size="sm"
       type="button"
-      aria-label={`Preview and apply ${preset.label}`}
+      aria-label={t("Preview and apply {label}", { label: preset.label })}
       aria-pressed={selected}
       onClick={onSelect}
       {...handlers}
@@ -136,10 +139,10 @@ const TextAnimationPresetCard: React.FC<{
         <EffectLivePreview def={def} active={active} />
       </span>
       <span className="block truncate text-[9px] font-semibold text-fg">
-        {preset.label}
+        {t(preset.label)}
       </span>
       <span className="block truncate text-[8px] text-fg-4">
-        {preset.description}
+        {t(preset.description)}
       </span>
     </ShadcnButton>
   );
@@ -149,6 +152,7 @@ const EasingSelector: React.FC<{
   value: string;
   onChange: (easing: string) => void;
 }> = ({ value, onChange }) => {
+  const t = useT();
   const easingOptions = [
     { value: "linear", label: "Linear" },
     { value: "ease-in", label: "Ease In" },
@@ -159,10 +163,10 @@ const EasingSelector: React.FC<{
   return (
     <div className="space-y-1">
       <Label className="block space-y-1.5 text-xs font-normal text-fg-2">
-        <span>Easing</span>
+        <span>{t("Easing")}</span>
         <Select value={value} onValueChange={onChange}>
-          <SelectTrigger aria-label="Easing" className="h-[30px] min-w-0 text-xs"><SelectValue /></SelectTrigger>
-          <SelectContent>{easingOptions.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
+          <SelectTrigger aria-label={t("Easing")} className="h-[30px] min-w-0 text-xs"><SelectValue /></SelectTrigger>
+          <SelectContent>{easingOptions.map(option => <SelectItem key={option.value} value={option.value}>{t(option.label)}</SelectItem>)}</SelectContent>
         </Select>
       </Label>
     </div>
@@ -176,13 +180,14 @@ interface TextAnimationSectionProps {
 export const TextAnimationSection: React.FC<TextAnimationSectionProps> = ({
   clipId,
 }) => {
+  const t = useT();
   const [side, setSide] = useState<TextAnimationSide>("entry");
   return <TextAnimationPhaseProvider value={side}>
     <div className="space-y-4">
-      <ToggleGroup type="single" value={side} aria-label="Text animation phase" className="grid grid-cols-2"
+      <ToggleGroup type="single" value={side} aria-label={t("Text animation phase")} className="grid grid-cols-2"
         onValueChange={value => { if (value === "entry" || value === "exit") setSide(value); }}>
-        <ToggleGroupItem value="entry">Entry</ToggleGroupItem>
-        <ToggleGroupItem value="exit">Exit</ToggleGroupItem>
+        <ToggleGroupItem value="entry">{t("Entry")}</ToggleGroupItem>
+        <ToggleGroupItem value="exit">{t("Exit")}</ToggleGroupItem>
       </ToggleGroup>
       <TextAnimationEditor key={clipId} clipId={clipId} />
     </div>
@@ -190,6 +195,7 @@ export const TextAnimationSection: React.FC<TextAnimationSectionProps> = ({
 };
 
 const TextAnimationEditor: React.FC<TextAnimationSectionProps> = ({ clipId }) => {
+  const t = useT();
   const { getTextClip, applyTextAnimationPreset } = useTextAnimationPhaseActions();
   useProjectStore((state) => state.project);
 
@@ -255,7 +261,7 @@ const TextAnimationEditor: React.FC<TextAnimationSectionProps> = ({ clipId }) =>
       <div className="p-4 text-center">
         <Type size={24} className="mx-auto mb-2 text-fg-3" />
         <span className="text-fg-2 font-normal text-[10px]">
-          No text clip selected
+          {t("No text clip selected")}
         </span>
       </div>
     );
@@ -277,12 +283,12 @@ const TextAnimationEditor: React.FC<TextAnimationSectionProps> = ({ clipId }) =>
             <div className="flex items-center gap-2 mb-2">
               <Clock size={12} className="text-fg-3" />
               <span className="text-fg-2 text-[10px] font-medium">
-                Timing
+                {t("Timing")}
               </span>
             </div>
 
             <ParamSlider
-              label="In Duration"
+              label={t("In Duration")}
               value={inDuration}
               onChange={handleInDurationChange}
               min={0}
@@ -292,7 +298,7 @@ const TextAnimationEditor: React.FC<TextAnimationSectionProps> = ({ clipId }) =>
             />
 
             <ParamSlider
-              label="Out Duration"
+              label={t("Out Duration")}
               value={outDuration}
               onChange={handleOutDurationChange}
               min={0}
@@ -310,12 +316,11 @@ const TextAnimationEditor: React.FC<TextAnimationSectionProps> = ({ clipId }) =>
             <div className="flex items-center gap-2 mb-2">
               <Play size={12} className="text-fg-3" />
               <span className="text-fg-2 text-[10px] font-medium">
-                Preview
+                {t("Preview")}
               </span>
             </div>
             <span className="text-fg-2 font-normal text-[9px]">
-              Animation will play during preview and export. Total animation
-              time: {(inDuration + outDuration).toFixed(1)}s
+              {t("Animation will play during preview and export. Total animation time:")} {(inDuration + outDuration).toFixed(1)}s
             </span>
           </Card>
         </>
@@ -367,6 +372,7 @@ const FadeParams: React.FC<{
   clipId: string;
   animation?: { params?: TextAnimationParams };
 }> = ({ clipId, animation }) => {
+  const t = useT();
   const { applyTextAnimationPreset, getTextClip } = useTextAnimationPhaseActions();
   const textClip = getTextClip(clipId);
 
@@ -387,10 +393,10 @@ const FadeParams: React.FC<{
   return (
     <Card className="min-w-0 rounded-[7px] border shadow-none border-transparent bg-bg-2 text-fg p-3 space-y-2">
       <span className="text-fg-2 text-[10px] font-medium">
-        Fade Settings
+        {t("Fade Settings")}
       </span>
       <ParamSlider
-        label="Start Opacity"
+        label={t("Start Opacity")}
         value={startOpacity}
         onChange={(v) => handleChange(v, endOpacity)}
         min={0}
@@ -399,7 +405,7 @@ const FadeParams: React.FC<{
         unit=""
       />
       <ParamSlider
-        label="End Opacity"
+        label={t("End Opacity")}
         value={endOpacity}
         onChange={(v) => handleChange(startOpacity, v)}
         min={0}
@@ -415,6 +421,7 @@ const SlideParams: React.FC<{
   clipId: string;
   animation?: { params?: TextAnimationParams; preset?: TextAnimationPreset };
 }> = ({ clipId, animation }) => {
+  const t = useT();
   const { applyTextAnimationPreset, getTextClip } = useTextAnimationPhaseActions();
   const textClip = getTextClip(clipId);
 
@@ -434,10 +441,10 @@ const SlideParams: React.FC<{
   return (
     <Card className="min-w-0 rounded-[7px] border shadow-none border-transparent bg-bg-2 text-fg p-3 space-y-2">
       <span className="text-fg-2 text-[10px] font-medium">
-        Slide Settings
+        {t("Slide Settings")}
       </span>
       <ParamSlider
-        label="Distance"
+        label={t("Distance")}
         value={slideDistance}
         onChange={handleChange}
         min={0.05}
@@ -453,6 +460,7 @@ const ScaleParams: React.FC<{
   clipId: string;
   animation?: { params?: TextAnimationParams };
 }> = ({ clipId, animation }) => {
+  const t = useT();
   const { applyTextAnimationPreset, getTextClip } = useTextAnimationPhaseActions();
   const textClip = getTextClip(clipId);
 
@@ -473,10 +481,10 @@ const ScaleParams: React.FC<{
   return (
     <Card className="min-w-0 rounded-[7px] border shadow-none border-transparent bg-bg-2 text-fg p-3 space-y-2">
       <span className="text-fg-2 text-[10px] font-medium">
-        Scale Settings
+        {t("Scale Settings")}
       </span>
       <ParamSlider
-        label="Scale From"
+        label={t("Scale From")}
         value={scaleFrom}
         onChange={(v) => handleChange(v, scaleTo)}
         min={0}
@@ -485,7 +493,7 @@ const ScaleParams: React.FC<{
         unit="x"
       />
       <ParamSlider
-        label="Scale To"
+        label={t("Scale To")}
         value={scaleTo}
         onChange={(v) => handleChange(scaleFrom, v)}
         min={0}
@@ -501,6 +509,7 @@ const BounceParams: React.FC<{
   clipId: string;
   animation?: { params?: TextAnimationParams };
 }> = ({ clipId, animation }) => {
+  const t = useT();
   const { applyTextAnimationPreset, getTextClip } = useTextAnimationPhaseActions();
   const textClip = getTextClip(clipId);
 
@@ -521,10 +530,10 @@ const BounceParams: React.FC<{
   return (
     <Card className="min-w-0 rounded-[7px] border shadow-none border-transparent bg-bg-2 text-fg p-3 space-y-2">
       <span className="text-fg-2 text-[10px] font-medium">
-        Bounce Settings
+        {t("Bounce Settings")}
       </span>
       <ParamSlider
-        label="Height"
+        label={t("Height")}
         value={bounceHeight}
         onChange={(v) => handleChange(v, bounceCount)}
         min={0.01}
@@ -533,7 +542,7 @@ const BounceParams: React.FC<{
         unit=""
       />
       <ParamSlider
-        label="Bounces"
+        label={t("Bounces")}
         value={bounceCount}
         onChange={(v) => handleChange(bounceHeight, Math.round(v))}
         min={1}
@@ -549,6 +558,7 @@ const RotateParams: React.FC<{
   clipId: string;
   animation?: { params?: TextAnimationParams };
 }> = ({ clipId, animation }) => {
+  const t = useT();
   const { applyTextAnimationPreset, getTextClip } = useTextAnimationPhaseActions();
   const textClip = getTextClip(clipId);
 
@@ -568,10 +578,10 @@ const RotateParams: React.FC<{
   return (
     <Card className="min-w-0 rounded-[7px] border shadow-none border-transparent bg-bg-2 text-fg p-3 space-y-2">
       <span className="text-fg-2 text-[10px] font-medium">
-        Rotate Settings
+        {t("Rotate Settings")}
       </span>
       <ParamSlider
-        label="Angle"
+        label={t("Angle")}
         value={rotateAngle}
         onChange={handleChange}
         min={-720}
@@ -587,6 +597,7 @@ const WaveParams: React.FC<{
   clipId: string;
   animation?: { params?: TextAnimationParams };
 }> = ({ clipId, animation }) => {
+  const t = useT();
   const { applyTextAnimationPreset, getTextClip } = useTextAnimationPhaseActions();
   const textClip = getTextClip(clipId);
 
@@ -607,10 +618,10 @@ const WaveParams: React.FC<{
   return (
     <Card className="min-w-0 rounded-[7px] border shadow-none border-transparent bg-bg-2 text-fg p-3 space-y-2">
       <span className="text-fg-2 text-[10px] font-medium">
-        Wave Settings
+        {t("Wave Settings")}
       </span>
       <ParamSlider
-        label="Amplitude"
+        label={t("Amplitude")}
         value={waveAmplitude}
         onChange={(v) => handleChange(v, waveFrequency)}
         min={0.005}
@@ -619,7 +630,7 @@ const WaveParams: React.FC<{
         unit=""
       />
       <ParamSlider
-        label="Frequency"
+        label={t("Frequency")}
         value={waveFrequency}
         onChange={(v) => handleChange(waveAmplitude, v)}
         min={0.5}
@@ -635,6 +646,7 @@ const ShakeParams: React.FC<{
   clipId: string;
   animation?: { params?: TextAnimationParams };
 }> = ({ clipId, animation }) => {
+  const t = useT();
   const { applyTextAnimationPreset, getTextClip } = useTextAnimationPhaseActions();
   const textClip = getTextClip(clipId);
 
@@ -655,10 +667,10 @@ const ShakeParams: React.FC<{
   return (
     <Card className="min-w-0 rounded-[7px] border shadow-none border-transparent bg-bg-2 text-fg p-3 space-y-2">
       <span className="text-fg-2 text-[10px] font-medium">
-        Shake Settings
+        {t("Shake Settings")}
       </span>
       <ParamSlider
-        label="Intensity"
+        label={t("Intensity")}
         value={shakeIntensity}
         onChange={(v) => handleChange(v, shakeSpeed)}
         min={0.001}
@@ -667,7 +679,7 @@ const ShakeParams: React.FC<{
         unit=""
       />
       <ParamSlider
-        label="Speed"
+        label={t("Speed")}
         value={shakeSpeed}
         onChange={(v) => handleChange(shakeIntensity, v)}
         min={5}
@@ -683,6 +695,7 @@ const PopParams: React.FC<{
   clipId: string;
   animation?: { params?: TextAnimationParams };
 }> = ({ clipId, animation }) => {
+  const t = useT();
   const { applyTextAnimationPreset, getTextClip } = useTextAnimationPhaseActions();
   const textClip = getTextClip(clipId);
 
@@ -702,10 +715,10 @@ const PopParams: React.FC<{
   return (
     <Card className="min-w-0 rounded-[7px] border shadow-none border-transparent bg-bg-2 text-fg p-3 space-y-2">
       <span className="text-fg-2 text-[10px] font-medium">
-        Pop Settings
+        {t("Pop Settings")}
       </span>
       <ParamSlider
-        label="Overshoot"
+        label={t("Overshoot")}
         value={popOvershoot}
         onChange={handleChange}
         min={1}
@@ -721,6 +734,7 @@ const GlitchParams: React.FC<{
   clipId: string;
   animation?: { params?: TextAnimationParams };
 }> = ({ clipId, animation }) => {
+  const t = useT();
   const { applyTextAnimationPreset, getTextClip } = useTextAnimationPhaseActions();
   const textClip = getTextClip(clipId);
 
@@ -741,10 +755,10 @@ const GlitchParams: React.FC<{
   return (
     <Card className="min-w-0 rounded-[7px] border shadow-none border-transparent bg-bg-2 text-fg p-3 space-y-2">
       <span className="text-fg-2 text-[10px] font-medium">
-        Glitch Settings
+        {t("Glitch Settings")}
       </span>
       <ParamSlider
-        label="Intensity"
+        label={t("Intensity")}
         value={glitchIntensity}
         onChange={(v) => handleChange(v, glitchSpeed)}
         min={0.005}
@@ -753,7 +767,7 @@ const GlitchParams: React.FC<{
         unit=""
       />
       <ParamSlider
-        label="Speed"
+        label={t("Speed")}
         value={glitchSpeed}
         onChange={(v) => handleChange(glitchIntensity, v)}
         min={1}

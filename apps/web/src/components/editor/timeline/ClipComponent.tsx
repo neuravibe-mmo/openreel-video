@@ -52,6 +52,8 @@ import {
   type ClipOrigin,
 } from "@openreel/core";
 import { v4 as uuidv4 } from "uuid";
+import { useT } from "@openreel/i18n/react";
+import { translateNow } from "@openreel/i18n/translate";
 
 /** Whether a mouse button or touch is currently down, tracked once for every clip. */
 let pointerIsDown = false;
@@ -134,6 +136,7 @@ const ClipComponentImpl: React.FC<ClipComponentProps> = ({
   onSnapIndicator,
   onTrimClip,
 }) => {
+  const t = useT();
   const mediaItem = useProjectStore((state) => state.getMediaItem(clip.mediaId));
   // Label colour: the clip's own, else its media's (Project panel).
   const clipLabel = getMediaLabel(resolveClipLabel(clip, mediaItem));
@@ -465,7 +468,7 @@ const ClipComponentImpl: React.FC<ClipComponentProps> = ({
 
       const bridge = getTransitionBridge();
       if (!bridge.isInitialized()) {
-        toast.error("Transition engine not ready", "Try again in a moment.");
+        toast.error(translateNow("Transition engine not ready"), translateNow("Try again in a moment."));
         return;
       }
       const defaultParams = {
@@ -494,18 +497,18 @@ const ClipComponentImpl: React.FC<ClipComponentProps> = ({
           projectState.addClipTransition(transition);
           toast.success(
             transition.edge === "in"
-              ? "Intro transition applied"
+              ? translateNow("Intro transition applied")
               : transition.edge === "out"
-                ? "Outro transition applied"
-                : "Transition applied",
+                ? translateNow("Outro transition applied")
+                : translateNow("Transition applied"),
             `${transitionType} • ${transition.duration.toFixed(1)}s`,
           );
           return;
         }
       }
       toast.error(
-        "Transition failed",
-        result.error || "Could not create transition",
+        translateNow("Transition failed"),
+        result.error || translateNow("Could not create transition"),
       );
     },
     [clip.id],
@@ -554,16 +557,16 @@ const ClipComponentImpl: React.FC<ClipComponentProps> = ({
       if (effectType) {
         const result = await applyEditorEffectToClip(clip.id, { effectType, effectParams: effectPayload?.effectParams });
         if (effectType === "stabilize") {
-          if (!result) toast.warning("Stabilization unavailable", "Select an unlocked video clip to configure stabilization.");
+          if (!result) toast.warning(translateNow("Stabilization unavailable"), translateNow("Select an unlocked video clip to configure stabilization."));
           return;
         }
         if (result) {
-          toast.success("Effect applied", `${effectType} added`);
+          toast.success(translateNow("Effect applied"), translateNow("{effectType} added", { effectType: String(effectType) }));
           // Auto-select the clip so the user sees the new effect in
           // the inspector.
           useUIStore.getState().select({ id: clip.id, type: "clip" });
         } else {
-          toast.error("Effect failed", "Could not apply effect");
+          toast.error(translateNow("Effect failed"), translateNow("Could not apply effect"));
         }
         return;
       }
@@ -817,7 +820,7 @@ const ClipComponentImpl: React.FC<ClipComponentProps> = ({
         // A drop that cannot be resolved must not leave overlapping clips:
         // put every moved clip back where the drag started.
         const revertDrop = async (reason: string) => {
-          toast.warning("Drop not applied", reason);
+          toast.warning(translateNow("Drop not applied"), reason);
           await restoreClipOrigins(origins);
         };
         try {
@@ -1028,7 +1031,7 @@ const ClipComponentImpl: React.FC<ClipComponentProps> = ({
           ref={clipRef}
           role="button"
           tabIndex={track.locked ? -1 : 0}
-          aria-label={`Select clip ${clipName}`}
+          aria-label={t("Select clip {clipName}", { clipName })}
           aria-pressed={isSelected}
           onClick={handleClick}
           onDoubleClick={isCompoundClip ? (event) => { event.stopPropagation(); void openNestClip(clip.id); } : undefined}
@@ -1055,14 +1058,14 @@ const ClipComponentImpl: React.FC<ClipComponentProps> = ({
           onDrop={handleDrop}
           className={`group absolute top-[4px] rounded-[4px] overflow-hidden ${
             isDragging
-              ? `cursor-grabbing z-50 ${isInvalidDrop ? "opacity-50 ring-2 ring-red-500" : "opacity-90 shadow-lg"}`
+              ? `cursor-grabbing z-50 ${isInvalidDrop ? "opacity-50 ring-2 ring-red-500" : "opacity-90 outline outline-1 outline-accent"}`
               : "cursor-grab"
           } ${
             isSelected && !isDragging
               ? isApplyingEffect
                 ? "ring-2 ring-amber-400 z-10"
                 : "ring-2 ring-accent z-10"
-              : !isDragging ? "hover:brightness-[1.04]" : ""
+              : !isDragging ? "hover:outline hover:outline-1 hover:-outline-offset-1 hover:outline-white/30" : ""
           } ${clipStyle.bg} border ${clipStyle.border} ${
             track.locked ? "cursor-not-allowed opacity-60" : ""
           }`}
@@ -1079,17 +1082,16 @@ const ClipComponentImpl: React.FC<ClipComponentProps> = ({
             marginLeft: "var(--timeline-clip-inset, 0px)",
             height: `${Math.max(20,(trackHeights.get(track.id) ?? 62)-8)}px`,
             willChange: isInteracting ? 'transform, width' : 'auto',
-            transition: isInteracting ? 'none' : 'opacity 150ms, box-shadow 150ms',
             // Cross-track targeting uses timeline geometry. Keep the release
             // click on this clip so it cannot clear selection on the background.
             pointerEvents: 'auto',
           }}
         >
-      {isSelected && !track.locked && <TimelineTouchMoveHandle label={`Move ${clipName}`} onPointerDown={(event) => touchGesture.start(event, handleMouseDown)} />}
+      {isSelected && !track.locked && <TimelineTouchMoveHandle label={t("Move {clipName}", { clipName })} onPointerDown={(event) => touchGesture.start(event, handleMouseDown)} />}
       <RemoteClipSelection clipId={clip.id} />
       {isSelected && <span className="mobile-clip-duration">{clip.duration.toFixed(1)}s</span>}
       {clip.groupId && (
-        <span data-testid="clip-group-indicator" title="Grouped clip: selects, moves and deletes with its group" className="pointer-events-none absolute right-1 top-[6px] z-20 flex h-3.5 w-3.5 items-center justify-center rounded-[3px] bg-black/55 text-white">
+        <span data-testid="clip-group-indicator" title={t("Grouped clip: selects, moves and deletes with its group")} className="pointer-events-none absolute right-1 top-[6px] z-20 flex h-3.5 w-3.5 items-center justify-center rounded-[3px] bg-black/55 text-white">
           <Group size={10} aria-hidden />
         </span>
       )}
@@ -1099,7 +1101,7 @@ const ClipComponentImpl: React.FC<ClipComponentProps> = ({
           <div className="absolute -inset-px rounded-lg border border-amber-300/80 shadow-[0_0_18px_rgba(251,191,36,0.55)] pointer-events-none animate-pulse" />
           <div className="absolute inset-0 bg-[linear-gradient(110deg,transparent_0%,rgba(255,255,255,0.08)_28%,rgba(251,191,36,0.28)_50%,rgba(255,255,255,0.08)_72%,transparent_100%)] pointer-events-none animate-pulse" />
           <div className="absolute top-1 right-1 rounded-full bg-black/70 px-2 py-0.5 text-[9px] font-medium uppercase tracking-[0.12em] text-amber-200 pointer-events-none">
-            {effectApplicationLabel ?? "Applying effect"}
+            {effectApplicationLabel ?? t("Applying effect")}
           </div>
         </>
       )}
@@ -1217,15 +1219,15 @@ const ClipComponentImpl: React.FC<ClipComponentProps> = ({
         <span className="min-w-0 truncate">
         {clipName}
         {isAudio && Math.abs(clip.volume - 1) > 0.0001 && (
-          <> · {clip.volume > 0 ? `${(20 * Math.log10(clip.volume)).toFixed(1).replace(/\.0$/, "").replace("-", "−")} dB` : "−∞ dB"}</>
+          <> · {clip.volume > 0 ? `${(20 * Math.log10(clip.volume)).toFixed(1).replace(/\.0$/, "").replace("-", "−")} dB` : t("−∞ dB")}</>
         )}
         </span>
-        {!isAudio && hasConfiguredVideoEffects && <span role="img" aria-label="Video effects configured" className="workspace-timeline-effect-badge">fx</span>}
+        {!isAudio && hasConfiguredVideoEffects && <span role="img" aria-label={t("Video effects configured")} className="workspace-timeline-effect-badge">{t("fx")}</span>}
         {clip.audioType && (
           <span
             data-testid="clip-audio-type-chip"
             data-audio-type={clip.audioType}
-            title={`Audio type: ${AUDIO_TYPE_LABELS[clip.audioType]}`}
+            title={t("Audio type: {value}", { value: AUDIO_TYPE_LABELS[clip.audioType] })}
             className="ml-1 inline-block rounded-[3px] bg-black/45 px-1 align-middle text-[8px] font-bold uppercase leading-[12px] tracking-wide text-white/90"
           >
             {AUDIO_TYPE_LABELS[clip.audioType]}
@@ -1244,7 +1246,8 @@ const ClipComponentImpl: React.FC<ClipComponentProps> = ({
           viewBox={`0 0 ${Math.max(1, width)} 28`}
         >
           {waveformAmplitudes.map((amplitude, i) => {
-            const h = Math.min(24, amplitude * 26);
+            // Give quiet speech a visible envelope on a 28px track. Silence stays flat.
+            const h = 24 * Math.sqrt(amplitude);
             return (
               <rect
                 key={waveformRange.start + i}
@@ -1297,7 +1300,7 @@ const ClipComponentImpl: React.FC<ClipComponentProps> = ({
         <>
           <div
             data-timeline-trim="left"
-            aria-label={`Trim start of ${clipName}`}
+            aria-label={t("Trim start of {clipName}", { clipName })}
             onPointerDown={(event) => touchGesture.start(event, handleTrimMouseDown("left"))}
             onMouseDown={handleTrimMouseDown("left")}
             data-edit-point-selected={editPointEdge === "left" ? editPointKind : undefined}
@@ -1314,7 +1317,7 @@ const ClipComponentImpl: React.FC<ClipComponentProps> = ({
           </div>
           <div
             data-timeline-trim="right"
-            aria-label={`Trim end of ${clipName}`}
+            aria-label={t("Trim end of {clipName}", { clipName })}
             onPointerDown={(event) => touchGesture.start(event, handleTrimMouseDown("right"))}
             onMouseDown={handleTrimMouseDown("right")}
             data-edit-point-selected={editPointEdge === "right" ? editPointKind : undefined}
@@ -1430,7 +1433,7 @@ function moveSelectionBatch(
       useProjectStore.getState().updateOverlayClipTiming(move.clipId, { startTime: move.startTime });
     }
   }).catch((error: unknown) => {
-    toast.error("Move failed", error instanceof Error ? error.message : "Please try again.");
+    toast.error(translateNow("Move failed"), error instanceof Error ? error.message : translateNow("Please try again."));
   });
   batchQueue = run;
   return run;

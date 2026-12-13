@@ -6,13 +6,14 @@ import { initialWindowBounds } from "./window-bounds";
 import path from "node:path";
 import { tmpdir } from "node:os";
 import { z } from "zod";
+import { macDownloadArgs } from "../shared/apple-silicon";
 import { AUDIO_WARM_ARGUMENT } from "../shared/audio-warm";
 import { registerAppSchemePrivileges, handleAppScheme, handleAudioWarmScheme, APP_INDEX } from "./protocol";
 import { installNavigationGuard } from "./nav-guard";
 import { handle } from "./ipc";
 import { ProjectLocks } from "./project-lock";
 import fsSync from "node:fs";
-import { CHANNELS } from "../shared/ipc-contract";
+import { CHANNELS, languageSetArgsSchema } from "../shared/ipc-contract";
 import { collectHardwareInfo } from "./ipc/hardware";
 import {
   startExport,
@@ -59,6 +60,8 @@ import { noteOpenProjectFile } from "./mcp/policy";
 import { getEditorWindow, registerEditorWindow, setEditorWindowFactory } from "./mcp/editor-window";
 import { getMcpClientStatus } from "./mcp/client-tracker";
 import { installApplicationMenu, sendMenuAction } from "./app-menu";
+import { readLanguageState, setCurrentLocale, writeLanguagePreference } from "./language-state";
+import { loadDictionary } from "@openreel/i18n/translate";
 import { OpenFileRouter } from "./open-files";
 import { attachUnsavedGuard, markQuitting } from "./lifecycle";
 import { initAutoUpdater } from "./updater";
@@ -242,7 +245,10 @@ function createWindow(options: { hidden?: boolean } = {}): BrowserWindow {
       spellcheck: false,
       v8CacheOptions: "bypassHeatCheck",
       // The editor windows only: the preload starts the audio warm-up frame when it sees this.
-      additionalArguments: [AUDIO_WARM_ARGUMENT],
+      additionalArguments: [
+        AUDIO_WARM_ARGUMENT,
+        ...macDownloadArgs(process.platform, app.isPackaged && app.runningUnderARM64Translation, app.getVersion()),
+      ],
       ...(hidden ? { backgroundThrottling: false } : {}),
     },
   });
@@ -294,7 +300,10 @@ function showEditorWindow(): void {
   win.focus();
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  const languageFile = path.join(app.getPath("userData"), "language.json");
+  const initialLanguage = readLanguageState(languageFile, app.getPreferredSystemLanguages());
+  await loadDictionary(initialLanguage.locale);
   if (!hasSingleInstanceLock) return;
   mark("whenReady");
   setEditorWindowFactory(() => createWindow({ hidden: true }));
@@ -574,7 +583,7 @@ app.whenReady().then(() => {
       message: error instanceof Error ? error.message : String(error),
     }),
   );
-  installApplicationMenu(process.platform, (id) => {
+  const onMenuAction = (id: string) => {
     if (id === "openLicenses") {
       const dir = app.isPackaged
         ? path.join(process.resourcesPath, "LICENSES")
@@ -591,6 +600,22 @@ app.whenReady().then(() => {
       return;
     }
     sendMenuAction(focused, id);
+  };
+  setCurrentLocale(initialLanguage.locale);
+  installApplicationMenu(process.platform, onMenuAction, initialLanguage.locale);
+  let languageRevision = 0;
+  handle(CHANNELS.languageSet, languageSetArgsSchema, async ({ preference, locale }) => {
+    const revision = ++languageRevision;
+    await loadDictionary(locale);
+    if (revision !== languageRevision) return { ok: true };
+    setCurrentLocale(locale);
+    installApplicationMenu(process.platform, onMenuAction, locale);
+    try {
+      writeLanguagePreference(languageFile, preference);
+    } catch {
+      // The menu is already rebuilt; a read-only userData folder must not leave it stale.
+    }
+    return { ok: true };
   });
   mark("menu-installed");
   app.on("activate", () => showEditorWindow());

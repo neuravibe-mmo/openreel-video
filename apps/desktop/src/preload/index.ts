@@ -1,12 +1,14 @@
 import { contextBridge, ipcRenderer, webUtils } from "electron";
 import { CHANNELS } from "../shared/channels";
+import { appleSiliconDownload } from "../shared/apple-silicon";
 import { AUDIO_WARM_ARGUMENT } from "../shared/audio-warm";
 import { installAudioWarmFrame } from "./audio-warm-frame";
 import type { McpBridgeRequest } from "../shared/mcp";
 
 contextBridge.exposeInMainWorld("openreel", {
   platform: "desktop",
-  publicOrigin: "https://app.openreel.video",
+  appleSiliconDownload: appleSiliconDownload(process.argv),
+  publicOrigin: "https://openreel-3pq.pages.dev",
   // Synchronous so it is known before first render. Anything but `true` (including a failed call) is false.
   automation: ((): boolean => {
     try {
@@ -18,6 +20,10 @@ contextBridge.exposeInMainWorld("openreel", {
   onboarding: {
     get: () => ipcRenderer.invoke(CHANNELS.onboardingGet, undefined),
     set: (mirror: unknown) => ipcRenderer.invoke(CHANNELS.onboardingSet, mirror),
+  },
+  language: {
+    set: (payload: { preference: import("@openreel/i18n").LanguagePreference; locale: import("@openreel/i18n").Locale }) =>
+      ipcRenderer.invoke(CHANNELS.languageSet, payload),
   },
   ollama: {
     probe: () => ipcRenderer.invoke(CHANNELS.ollamaProbe, undefined),

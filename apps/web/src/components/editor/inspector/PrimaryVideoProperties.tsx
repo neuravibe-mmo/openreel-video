@@ -24,6 +24,8 @@ import { InspectorSlider } from "./shell/InspectorSlider";
 import { InspectorSection } from "./shell/InspectorSection";
 import { toast } from "../../../stores/notification-store";
 import type { VideoEffectType } from "../../../bridges/effects-bridge";
+import { useT } from "@openreel/i18n/react";
+import { translateNow } from "@openreel/i18n/translate";
 
 export function ValueField({
   label,
@@ -130,6 +132,7 @@ export function KeyframeButton({
   disabled: boolean;
   onChange: (keyframes: Keyframe[]) => void;
 }) {
+  const t = useT();
   const current = keyframes.filter(
     k => k.property in properties && Math.abs(k.time - time) < 0.01,
   );
@@ -138,7 +141,7 @@ export function KeyframeButton({
       variant="ghost"
       size="icon-xs"
       className={`workspace-keyframe ${current.length ? "is-set" : ""}`}
-      aria-label={`${current.length ? "Remove" : "Add"} ${Object.keys(properties).join(" / ")} keyframe`}
+      aria-label={current.length ? t("Remove {value} keyframe", { value: Object.keys(properties).join(" / ") }) : t("Add {value} keyframe", { value: Object.keys(properties).join(" / ") })}
       aria-pressed={current.length > 0}
       disabled={disabled}
       onClick={() => {
@@ -180,6 +183,7 @@ export function PrimaryVideoProperties({
   transform: Transform;
   onTransformChange: (v: Partial<Transform>) => void;
 }) {
+  const t = useT();
   const project = useProjectStore((s) => s.project);
   const store = useProjectStore.getState();
   const clip = project.timeline.tracks
@@ -244,7 +248,7 @@ export function PrimaryVideoProperties({
       } finally {
         state.actionHistory.endGroup();
       }
-    }).catch(() => { toast.error("Could not animate color", "Try the keyframe again."); });
+    }).catch(() => { toast.error(translateNow("Could not animate color"), translateNow("Try the keyframe again.")); });
   };
   const changeEffect = (type: VideoEffectType, value: number) => {
     const existing = store.getVideoEffects(clipId).find(e => e.type === type);
@@ -274,7 +278,7 @@ export function PrimaryVideoProperties({
       } finally {
         if (reenable) state.actionHistory.endGroup();
       }
-    }).catch(() => { toast.error("Could not adjust color", "Try the adjustment again."); });
+    }).catch(() => { toast.error(translateNow("Could not adjust color"), translateNow("Try the adjustment again.")); });
   };
   const effectValue = (type: VideoEffectType, fallback: number) => {
     const effect = store.getVideoEffects(clipId).find(e => e.type === type);
@@ -283,10 +287,10 @@ export function PrimaryVideoProperties({
   const position = transform.position;
   return (
     <>
-      <InspectorSection title="Transform" sectionId="transform" defaultOpen>
+      <InspectorSection title={t("Transform")} sectionId="transform" defaultOpen>
         <div className="workspace-primary-properties">
           <Row
-            label="Position"
+            label={t("Position")}
             keys={
               <KeyframeButton
                 keyframes={keyframes}
@@ -303,7 +307,7 @@ export function PrimaryVideoProperties({
             <div className="workspace-position-values">
               <ValueField
                 prefix="X"
-                label="Position X"
+                label={t("Position X")}
                 disabled={!inside && isAnimated("position.x")}
                 value={position.x}
                 displayPrecision={1}
@@ -314,7 +318,7 @@ export function PrimaryVideoProperties({
               />
               <ValueField
                 prefix="Y"
-                label="Position Y"
+                label={t("Position Y")}
                 disabled={!inside && isAnimated("position.y")}
                 value={position.y}
                 displayPrecision={1}
@@ -326,7 +330,7 @@ export function PrimaryVideoProperties({
             </div>
           </Row>
           <Row
-            label="Scale"
+            label={t("Scale")}
             keys={
               <KeyframeButton
                 keyframes={keyframes}
@@ -341,7 +345,7 @@ export function PrimaryVideoProperties({
             }
           >
             <ValueField
-              label="Scale"
+              label={t("Scale")}
               disabled={!inside && isAnimated("scale.x", "scale.y")}
               value={transform.scale.x * 100}
               min={0}
@@ -353,7 +357,7 @@ export function PrimaryVideoProperties({
             />
           </Row>
           <Row
-            label="Rotation"
+            label={t("Rotation")}
             keys={
               <KeyframeButton
                 keyframes={keyframes}
@@ -365,7 +369,7 @@ export function PrimaryVideoProperties({
             }
           >
             <ValueField
-              label="Rotation"
+              label={t("Rotation")}
               disabled={!inside && isAnimated("rotation")}
               value={transform.rotation}
               displayPrecision={1}
@@ -375,7 +379,7 @@ export function PrimaryVideoProperties({
             />
           </Row>
           <Row
-            label="Opacity"
+            label={t("Opacity")}
             keys={
               <KeyframeButton
                 keyframes={keyframes}
@@ -389,7 +393,7 @@ export function PrimaryVideoProperties({
             <InspectorSlider
               historyKey={`${clipId}:opacity`}
               className="workspace-opacity-slider"
-              aria-label="Opacity"
+              aria-label={t("Opacity")}
               disabled={!inside && isAnimated("opacity")}
               value={[transform.opacity * 100]}
               onValueChange={([v]) => updateTransform({ opacity: v / 100 }, { opacity: v / 100 })}
@@ -397,7 +401,7 @@ export function PrimaryVideoProperties({
               max={100}
             />
             <ValueField
-              label="Opacity value"
+              label={t("Opacity value")}
               disabled={!inside && isAnimated("opacity")}
               value={transform.opacity * 100}
               min={0}
@@ -406,14 +410,14 @@ export function PrimaryVideoProperties({
               onChange={(v) => updateTransform({ opacity: v / 100 }, { opacity: v / 100 })}
             />
           </Row>
-          <Row label="Blend">
+          <Row label={t("Blend")}>
             <Select
               value={clip?.blendMode ?? "normal"}
               onValueChange={(v) => {
                 void store.updateClipBlendMode(clipId, v as BlendMode);
               }}
             >
-              <SelectTrigger aria-label="Blend mode" icon={<span aria-hidden="true">▾</span>}>
+              <SelectTrigger aria-label={t("Blend mode")} icon={<span aria-hidden="true">▾</span>}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -424,7 +428,7 @@ export function PrimaryVideoProperties({
         </div>
       </InspectorSection>
       <InspectorSection
-        title="Color correction"
+        title={t("Color correction")}
         sectionId="primary-color"
         defaultOpen
       >
@@ -470,7 +474,7 @@ export function PrimaryVideoProperties({
                   onValueChange={([v]) => changeEffect(type, v)}
                 />
                 <ValueField
-                  label={`${label} value`}
+                  label={t("{label} value", { label })}
                   disabled={!inside && isAnimated(colorProperty(type))}
                   displayPrecision={3}
                   value={value * multiplier}

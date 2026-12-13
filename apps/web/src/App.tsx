@@ -7,7 +7,6 @@ import {
   Suspense,
 } from "react";
 import { ToastContainer } from "./components/Toast";
-import { MobileBlocker } from "./components/MobileBlocker";
 import { WelcomeScreen } from "./components/welcome";
 import { useUIStore } from "./stores/ui-store";
 import { useProjectStore } from "./stores/project-store";
@@ -23,6 +22,7 @@ import { keyboardShortcuts } from "./services/keyboard-shortcuts";
 import { createEditorProject } from "./services/project-creation";
 import { toast } from "./stores/notification-store";
 import { useSceneDetectionDialogStore } from "./stores/scene-detection-dialog-store";
+import { translateNow } from "@openreel/i18n/translate";
 
 // Polls accepted KieAI generations; loads after first paint so the poller and the KieAI client are not in the startup chunk.
 const KieAIPollerHost = lazy(() => import("./hooks/KieAIPollerHost"));
@@ -195,10 +195,10 @@ function App() {
           )
             return;
           toast.error(
-            "Could not create project",
+            translateNow("Could not create project"),
             error instanceof Error
               ? error.message
-              : "Your current project is still open. Please try again.",
+              : translateNow("Your current project is still open. Please try again."),
           );
           navigate(
             useProjectStore.getState().hasOpenProject ? "editor" : "welcome",
@@ -251,7 +251,7 @@ function App() {
         e.target.closest(
           "input, textarea, select, [contenteditable], [role=dialog], [role=menu], [role=listbox]",
         );
-      if (e.key === "Escape" && route !== "editor" && !controlOwnsEscape) {
+      if (e.key === "Escape" && route !== "editor" && !showWelcome && !isSharePage && !controlOwnsEscape) {
         navigate("editor");
       }
       if (keyboardShortcuts.isSearchPaletteEvent(e)) {
@@ -259,7 +259,7 @@ function App() {
         openSearchModal("search");
       }
     },
-    [route, navigate, openSearchModal],
+    [route, showWelcome, isSharePage, navigate, openSearchModal],
   );
 
   useEffect(() => {
@@ -276,7 +276,6 @@ function App() {
 
   return (
     <div className="h-screen h-[100dvh] w-screen bg-background text-text-primary overflow-hidden">
-      <MobileBlocker />
       <Suspense fallback={null}>
         <KieAIPollerHost />
       </Suspense>

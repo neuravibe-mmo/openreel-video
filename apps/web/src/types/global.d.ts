@@ -25,7 +25,7 @@ interface OpenReelExportStartArgs {
   audioSampleRate: number;
   audioChannels: number;
   encodeMode?: "fast" | "balanced" | "smallest";
-  encoderChoice?: "auto" | "hardware" | "software";
+  encoderChoice?: import("@openreel/core").EncoderChoice;
   quality?: number;
   proresProfile?: "proxy" | "lt" | "standard" | "hq" | "4444" | "4444xq";
   dnxhrProfile?: "lb" | "sq" | "hq" | "hqx" | "444";
@@ -730,12 +730,21 @@ declare global {
       renderCache?: OpenReelRenderCacheBridge;
       plughost?: OpenReelPlughostBridge;
       platform: "desktop";
+      /** Matching native installer when the Intel build is running through Rosetta. */
+      appleSiliconDownload?: string;
       publicOrigin: string;
       /** True for perf/e2e/CI/agent launches (computed in main, read synchronously in preload). Suppresses onboarding. */
       automation?: boolean;
       onboarding?: {
         get(): Promise<OpenReelOnboardingMirror | null>;
         set(mirror: OpenReelOnboardingMirror): Promise<void>;
+      };
+      /** Menu language preference, mirrored to the Electron native menu. */
+      language?: {
+        set(payload: {
+          preference: import("@openreel/i18n").LanguagePreference;
+          locale: import("@openreel/i18n").Locale;
+        }): Promise<{ ok: boolean }>;
       };
       ollama?: {
         probe(): Promise<OpenReelOllamaProbeResult>;

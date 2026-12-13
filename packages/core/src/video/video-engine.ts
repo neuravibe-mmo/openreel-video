@@ -189,6 +189,10 @@ const DEFAULT_CACHE_CONFIG: FrameCacheConfig = {
 interface FrameRenderOptions {
   textClips?: TextClip[];
   shapeClips?: ShapeClip[];
+  svgClips?: Project["svgClips"];
+  stickerClips?: Project["stickerClips"];
+  /** Inspection must report offline footage instead of silently returning an empty frame. */
+  strictMedia?: boolean;
   realtime?: boolean;
   /** Export "Timecode burn-in": drawn last, over every track, adjustment layer and caption. */
   timecodeBurnIn?: TimecodeBurnInSettings;
@@ -279,7 +283,7 @@ export class VideoEngine {
   private useParallelDecoding = true;
   private videoElementCache: Map<
     string,
-    { video: HTMLVideoElement; url: string }
+    { video: HTMLVideoElement; url: string; firstTimestamp: number }
   > = new Map();
   private compoundEngines = new Map<string, VideoEngine>();
   private renderingCompounds = new Set<string>();
@@ -561,6 +565,21 @@ export class VideoEngine {
     }
   }
 
+  private async firstVideoTimestamp(blob: Blob): Promise<number> {
+    if (!this.mediabunny) return 0;
+    const { Input, ALL_FORMATS, BlobSource } = this.mediabunny;
+    const input = new Input({ source: new BlobSource(blob), formats: ALL_FORMATS });
+    try {
+      const track = await input.getPrimaryVideoTrack();
+      return track ? await track.getFirstTimestamp() : 0;
+    } catch {
+      // Some containers are readable only by the browser's native decoder.
+      return 0;
+    } finally {
+      input[Symbol.dispose]();
+    }
+  }
+
   /**
    * Decode a frame using native video element (fallback method).
    */
@@ -600,7 +619,7 @@ export class VideoEngine {
         setTimeout(() => reject(new Error("Video load timeout")), 10000);
       });
 
-      cached = { video, url };
+      cached = { video, url, firstTimestamp: await this.firstVideoTimestamp(blob) };
       this.videoElementCache.set(mediaId, cached);
       // The decoder's frame pool is invisible to JS: register its estimated size so the memory governor counts it.
       this.videoElementDecoderRelease.get(mediaId)?.();
@@ -610,30 +629,29 @@ export class VideoEngine {
       );
     }
 
+    // A browser may display the first picture while seeking within an empty MP4
+    // edit. Leave the layer empty until its first presentation timestamp.
+    if (time + 1e-8 < cached.firstTimestamp) return null;
     const { video } = cached;
-
     video.currentTime = time;
-
-    await new Promise<void>((resolve) => {
-      let resolved = false;
-      const onSeeked = () => {
-        if (resolved) return;
-        resolved = true;
-        video.removeEventListener("seeked", onSeeked);
-        resolve();
-      };
-      video.addEventListener("seeked", onSeeked);
-      if (video.readyState >= 2) {
-        onSeeked();
-      }
-      setTimeout(() => {
-        if (!resolved) {
-          resolved = true;
-          video.removeEventListener("seeked", onSeeked);
-          resolve();
-        }
-      }, 3000);
-    });
+    if (video.seeking || video.readyState < 2) {
+      const ready = await new Promise<boolean>((resolve) => {
+        const finish = (decoded: boolean) => {
+          clearTimeout(timer);
+          video.removeEventListener("seeked", check);
+          video.removeEventListener("loadeddata", check);
+          resolve(decoded);
+        };
+        const check = () => {
+          if (!video.seeking && video.readyState >= 2) finish(true);
+        };
+        const timer = setTimeout(() => finish(false), 3000);
+        video.addEventListener("seeked", check);
+        video.addEventListener("loadeddata", check);
+        check();
+      });
+      if (!ready) return null;
+    }
 
     if (
       !this.decodeCanvas ||
@@ -983,10 +1001,10 @@ export class VideoEngine {
     this.sequencePixelAspect = normalizeSequencePar(settings.pixelAspectRatio);
     this.burnInSource = createBurnInSource(project);
 
-    const activeTextClips = this.getActiveTextClips(timeline, time);
-    const activeShapeClips = this.getActiveShapeClips(timeline, time);
-    const activeSVGClips = this.getActiveSVGClips(timeline, time);
-    const activeStickerClips = this.getActiveStickerClips(timeline, time);
+    const activeTextClips = this.getActiveTextClips(timeline, time, options.textClips);
+    const activeShapeClips = this.getActiveShapeClips(timeline, time, options.shapeClips);
+    const activeSVGClips = this.getActiveSVGClips(timeline, time, options.svgClips);
+    const activeStickerClips = this.getActiveStickerClips(timeline, time, options.stickerClips);
     const activeSubtitles = this.getActiveSubtitles(timeline, time);
 
 
@@ -1246,7 +1264,10 @@ export class VideoEngine {
           const mediaItem = mediaLibrary.items.find(
             (m) => m.id === clipInfo.mediaId,
           );
-          if (!mediaItem?.blob) continue;
+          if (!mediaItem?.blob) {
+            if (options.strictMedia) throw new Error("Media unavailable for clip " + clip.id);
+            continue;
+          }
 
           let bitmap: ImageBitmap | null = null;
           let bitmapFromCache = false;
@@ -1332,8 +1353,8 @@ export class VideoEngine {
               bitmap = await this.decodeFrameWithMediaBunny(
                 decodeBlob,
                 decodeTime,
-                settings.width,
-                settings.height,
+                width,
+                height,
                 useStabilizedBlob ? `stabilized:${clip.id}` : clipInfo.mediaId,
               );
             }
@@ -1351,8 +1372,8 @@ export class VideoEngine {
                 useStabilizedBlob ? `stabilized:${clip.id}` : mediaItem.id,
                 decodeBlob,
                 decodeTime,
-                settings.width,
-                settings.height,
+                width,
+                height,
                 mediaItem.type === "video" ? frameConformFor(mediaItem) : null,
                 settings.fieldOrder,
               );
@@ -1361,6 +1382,9 @@ export class VideoEngine {
             }
           }
 
+          if (options.strictMedia && !bitmap && !hdrNativeFrame) {
+            throw new Error("Unable to decode clip " + clip.id + " at " + time + "s");
+          }
           if (bitmap && mediaItem.type === "video" && !hdrNativeFrame && !conformedByFallback) {
             // Pixel aspect ratio and field order: the frame leaves here at display shape and deinterlaced.
             const conform = frameConformFor(mediaItem);
@@ -2551,8 +2575,11 @@ export class VideoEngine {
     drawOverlayLayerWithBlend(ctx, textLayerCanvas, textClip, width, height);
   }
 
-  private getActiveTextClips(timeline: Timeline, time: number): TextClip[] {
-    const allTextClips = titleEngine.getAllTextClips();
+  private getActiveTextClips(
+    timeline: Timeline,
+    time: number,
+    allTextClips = titleEngine.getAllTextClips(),
+  ): TextClip[] {
     const visibleTrackIds = new Set(
       timeline.tracks.filter((track) => !track.hidden).map((track) => track.id),
     );
@@ -2564,8 +2591,11 @@ export class VideoEngine {
     });
   }
 
-  private getActiveShapeClips(timeline: Timeline, time: number): ShapeClip[] {
-    const allShapeClips = graphicsEngine.getAllShapeClips();
+  private getActiveShapeClips(
+    timeline: Timeline,
+    time: number,
+    allShapeClips = graphicsEngine.getAllShapeClips(),
+  ): ShapeClip[] {
     const visibleTrackIds = new Set(
       timeline.tracks.filter((track) => !track.hidden).map((track) => track.id),
     );
@@ -2580,8 +2610,8 @@ export class VideoEngine {
   private getActiveSVGClips(
     timeline: Timeline,
     time: number,
+    allSVGClips = graphicsEngine.getAllSVGClips(),
   ): import("../graphics/types").SVGClip[] {
-    const allSVGClips = graphicsEngine.getAllSVGClips();
     const visibleTrackIds = new Set(
       timeline.tracks.filter((track) => !track.hidden).map((track) => track.id),
     );
@@ -2596,8 +2626,8 @@ export class VideoEngine {
   private getActiveStickerClips(
     timeline: Timeline,
     time: number,
+    allStickerClips = graphicsEngine.getAllStickerClips(),
   ): import("../graphics/types").StickerClip[] {
-    const allStickerClips = graphicsEngine.getAllStickerClips();
     const visibleTrackIds = new Set(
       timeline.tracks.filter((track) => !track.hidden).map((track) => track.id),
     );

@@ -34,13 +34,16 @@ import {
   ShaderParamFields,
 } from "./ShaderControls";
 import { ColorSelector } from "../../../motion/components/primitives";
+import { useT } from "@openreel/i18n/react";
 
 const ColorField: React.FC<{
   label: string;
   value: string;
   onChange: (color: string) => void;
   showAlpha?: boolean;
-}> = ({ label, value, onChange, showAlpha = false }) => (
+}> = ({ label, value, onChange, showAlpha = false }) => {
+  const t = useT();
+  return (
   <div className="flex items-center justify-between gap-2">
     <span className="text-[12px] leading-5 text-fg-2 font-normal">
       {label}
@@ -49,12 +52,13 @@ const ColorField: React.FC<{
       <ColorSelector
         value={value}
         onChange={onChange}
-        label={`Select ${label.toLowerCase()}`}
+        label={t("Select {value}", { value: label.toLowerCase() })}
         showAlpha={showAlpha}
       />
     </div>
   </div>
 );
+};
 
 const NumberInput: React.FC<{
   label: string;
@@ -101,6 +105,7 @@ const StrokeStyleSelector: React.FC<{
   value: number[] | undefined;
   onChange: (dashArray: number[] | undefined) => void;
 }> = ({ value, onChange }) => {
+  const t = useT();
   const styles = [
     { value: undefined, label: "Solid", preview: "────" },
     { value: [5, 5], label: "Dashed", preview: "- - -" },
@@ -110,11 +115,11 @@ const StrokeStyleSelector: React.FC<{
   return (
     <div className="flex items-center justify-between">
       <span className="text-[12px] leading-5 text-fg-2 font-normal">
-        Style
+        {t("Style")}
       </span>
       <div className="flex gap-1">
         {styles.map((style, index) => (
-          <Button key={index} onClick={() => onChange(style.value)} type="button" aria-label={`${style.label} stroke`} aria-pressed={(style.value === undefined && value === undefined) || !!(style.value && value && style.value[0] === value[0])} className={cn("inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50", "h-7 px-2.5 text-[12px]", ((style.value === undefined && value === undefined) ||
+          <Button key={index} onClick={() => onChange(style.value)} type="button" aria-label={t("{label} stroke", { label: style.label })} aria-pressed={(style.value === undefined && value === undefined) || !!(style.value && value && style.value[0] === value[0])} className={cn("inline-flex min-w-0 items-center justify-center gap-1.5 rounded-[7px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50", "h-7 px-2.5 text-[12px]", ((style.value === undefined && value === undefined) ||
               (style.value && value && style.value[0] === value[0]) ? "bg-accent text-accent-fg hover:bg-accent/90" : "border border-border bg-bg-2 text-fg-2 hover:bg-bg-3 hover:text-fg"))}>
             {(style.preview) ? <span className="truncate">{style.preview}</span> : null}
           </Button>
@@ -127,6 +132,7 @@ const StrokeStyleSelector: React.FC<{
 const ShapeTypeDisplay: React.FC<{
   shapeType: string;
 }> = ({ shapeType }) => {
+  const t = useT();
   const shapeIcons: Record<string, React.ReactNode> = {
     rectangle: <Square size={16} />,
     circle: <Circle size={16} />,
@@ -147,7 +153,7 @@ const ShapeTypeDisplay: React.FC<{
           {shapeType}
         </span>
         <span className="text-fg-2 font-normal text-[9px]">
-          Shape clip
+          {t("Shape clip")}
         </span>
       </div>
     </div>
@@ -163,6 +169,7 @@ interface ShapeSectionProps {
 }
 
 export const ShapeSection: React.FC<ShapeSectionProps> = ({ clipId }) => {
+  const t = useT();
   const { getShapeClip, project } = useProjectStore(useShallow(state => ({ getShapeClip: state.getShapeClip, project: state.project })));
   const exporting = useUIStore(state => state.exportState.isExporting);
   const operationLocked = useTimelineStore(state => Boolean(state.playbackLockedReason));
@@ -206,7 +213,7 @@ export const ShapeSection: React.FC<ShapeSectionProps> = ({ clipId }) => {
       <div className="p-4 text-center">
         <Square size={24} className="mx-auto mb-2 text-fg-3" />
         <span className="text-[12px] leading-5 text-fg-2 font-normal">
-          No shape clip selected
+          {t("No shape clip selected")}
         </span>
       </div>
     );
@@ -219,10 +226,10 @@ export const ShapeSection: React.FC<ShapeSectionProps> = ({ clipId }) => {
       <Card className="min-w-0 rounded-[7px] border shadow-none border-transparent bg-bg-2 text-fg p-3">
         <div className="space-y-2">
           <span className="text-[12px] leading-5 text-fg font-medium">
-            Fill
+            {t("Fill")}
           </span>
           <ToggleGroup type="single"
-            aria-label="Fill Type" className="grid grid-cols-2 gap-1"
+            aria-label={t("Fill Type")} className="grid grid-cols-2 gap-1"
             value={style.fill?.type === "shader" ? "shader" : "solid"}
             onValueChange={(fillType) => {
               if (fillType !== "solid" && fillType !== "shader") return;
@@ -251,8 +258,8 @@ export const ShapeSection: React.FC<ShapeSectionProps> = ({ clipId }) => {
               });
             }}
           >
-            <ToggleGroupItem value="solid" className="h-[30px] text-xs">Solid</ToggleGroupItem>
-            <ToggleGroupItem value="shader" className="h-[30px] text-xs">Shader</ToggleGroupItem>
+            <ToggleGroupItem value="solid" className="h-[30px] text-xs">{t("Solid")}</ToggleGroupItem>
+            <ToggleGroupItem value="shader" className="h-[30px] text-xs">{t("Shader")}</ToggleGroupItem>
           </ToggleGroup>
           {style.fill?.type === "shader" && style.fill.shader ? (
             <ShapeShaderFillControls
@@ -271,7 +278,7 @@ export const ShapeSection: React.FC<ShapeSectionProps> = ({ clipId }) => {
             />
           ) : (
             <ColorField
-              label="Color"
+              label={t("Color")}
               value={style.fill?.color || "#3b82f6"}
               onChange={(color) =>
                 handleStyleChange({
@@ -286,7 +293,7 @@ export const ShapeSection: React.FC<ShapeSectionProps> = ({ clipId }) => {
             />
           )}
           <SliderField
-            label="Opacity"
+            label={t("Opacity")}
             value={(style.fill?.opacity ?? 1) * 100}
             onChange={(opacity) =>
               handleStyleChange({
@@ -307,10 +314,10 @@ export const ShapeSection: React.FC<ShapeSectionProps> = ({ clipId }) => {
       <Card className="min-w-0 rounded-[7px] border shadow-none border-transparent bg-bg-2 text-fg p-3">
         <div className="space-y-2">
           <span className="text-[12px] leading-5 text-fg font-medium">
-            Stroke
+            {t("Stroke")}
           </span>
           <ColorField
-            label="Color"
+            label={t("Color")}
             value={style.stroke?.color || "#1d4ed8"}
             onChange={(color) =>
               handleStyleChange({
@@ -324,7 +331,7 @@ export const ShapeSection: React.FC<ShapeSectionProps> = ({ clipId }) => {
             }
           />
           <NumberInput
-            label="Width"
+            label={t("Width")}
             value={style.stroke?.width ?? 0}
             onChange={(width) =>
               handleStyleChange({
@@ -361,10 +368,10 @@ export const ShapeSection: React.FC<ShapeSectionProps> = ({ clipId }) => {
         <Card className="min-w-0 rounded-[7px] border shadow-none border-transparent bg-bg-2 text-fg p-3">
           <div className="space-y-2">
             <span className="text-[12px] leading-5 text-fg font-medium">
-              Corners
+              {t("Corners")}
             </span>
             <SliderField
-              label="Radius"
+              label={t("Radius")}
               value={style.cornerRadius || 0}
               onChange={(cornerRadius) => handleStyleChange({ cornerRadius })}
               min={0}
@@ -378,10 +385,10 @@ export const ShapeSection: React.FC<ShapeSectionProps> = ({ clipId }) => {
       <Card className="min-w-0 rounded-[7px] border shadow-none border-transparent bg-bg-2 text-fg p-3">
         <div className="space-y-2">
           <span className="text-[12px] leading-5 text-fg font-medium">
-            Shadow
+            {t("Shadow")}
           </span>
           <ColorField
-            label="Color"
+            label={t("Color")}
             value={style.shadow?.color || "#000000"}
             onChange={(color) =>
               handleStyleChange({
@@ -396,7 +403,7 @@ export const ShapeSection: React.FC<ShapeSectionProps> = ({ clipId }) => {
             showAlpha
           />
           <NumberInput
-            label="Offset X"
+            label={t("Offset X")}
             value={style.shadow?.offsetX || 0}
             onChange={(offsetX) =>
               handleStyleChange({
@@ -413,7 +420,7 @@ export const ShapeSection: React.FC<ShapeSectionProps> = ({ clipId }) => {
             unit="px"
           />
           <NumberInput
-            label="Offset Y"
+            label={t("Offset Y")}
             value={style.shadow?.offsetY || 0}
             onChange={(offsetY) =>
               handleStyleChange({
@@ -430,7 +437,7 @@ export const ShapeSection: React.FC<ShapeSectionProps> = ({ clipId }) => {
             unit="px"
           />
           <SliderField
-            label="Blur"
+            label={t("Blur")}
             value={style.shadow?.blur || 0}
             onChange={(blur) =>
               handleStyleChange({
@@ -457,6 +464,7 @@ const ShapeShaderFillControls: React.FC<{
   shader: MotionShaderFill;
   onChange: (shader: MotionShaderFill) => void;
 }> = ({ historyKey, shader, onChange }) => {
+  const t = useT();
   const shaderOptions = useMemo(
     () => groupShaderDefsByCollection(getMotionShaderFillDefs()),
     [],
@@ -490,10 +498,10 @@ const ShapeShaderFillControls: React.FC<{
   return (
     <div className="space-y-2 rounded border border-border/70 bg-bg-2 p-2">
       <Select value={shader.shaderId} onValueChange={handleShaderSelect}>
-        <SelectTrigger aria-label="Shader Fill" className="h-[30px] min-w-0 text-xs"><SelectValue>{def?.name ?? shader.shaderId}</SelectValue></SelectTrigger>
+        <SelectTrigger aria-label={t("Shader Fill")} className="h-[30px] min-w-0 text-xs"><SelectValue>{def?.name ?? shader.shaderId}</SelectValue></SelectTrigger>
         <SelectContent>{shaderOptions.map(group => <SelectGroup key={group.title}>
-          <SelectLabel>{group.title}</SelectLabel>
-          {group.options.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+          <SelectLabel>{t(group.title)}</SelectLabel>
+          {group.options.map(option => <SelectItem key={option.value} value={option.value}>{t(option.label)}</SelectItem>)}
         </SelectGroup>)}</SelectContent>
       </Select>
       {def ? (
